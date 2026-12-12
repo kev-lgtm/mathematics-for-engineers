@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Average value and RMS value</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Average value and RMS value</h1><p>The mean-value rectangle has the same area as the region under v. Doing the same for v² and taking the square root gives the RMS value used for AC power.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>For the sine over one period: average 0, RMS = V₀/√2.</li>
+    <li>Change the averaging interval to half a period and see the average change.</li>
+    <li>Compare the waveforms: same peak, different RMS and power.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var TW = { sin: { f: function (t) { return Math.sin(2 * Math.PI * t); }, lab: 'sine' },
+  full: { f: function (t) { return Math.abs(Math.sin(2 * Math.PI * t)); }, lab: '|sine| (full-wave rectified)' },
+  tri: { f: function (t) { var u = t + 0.25; u -= Math.floor(u); return 1 - 4 * Math.abs(u - 0.5); }, lab: 'triangle' },
+  sqr: { f: function (t) { return Math.sin(2 * Math.PI * t) >= 0 ? 1 : -1; }, lab: 'square' },
+  dc: { f: function (t) { return 0.5 + Math.sin(2 * Math.PI * t); }, lab: 'DC offset + sine' } };
+var P1 = L.plot(STAGE, { x: [0, 2], y: [-5.5, 5.5], ratio: 0.38, xstep: 0.25, ystep: 2.5, xlabel: 't / T', ylabel: 'v (V)', mb: 24 });
+var P2 = L.plot(STAGE, { x: [0, 2], y: [0, 30], ratio: 0.32, xstep: 0.25, ystep: 10, xlabel: 't / T', ylabel: 'v² (V²)', mb: 24 });
+var wv = L.choice({ label: 'waveform (period T = 1)', value: 'sin', options: [['sin', 'sine'], ['full', '|sine|'], ['tri', 'triangle'], ['sqr', 'square'], ['dc', 'DC + sine']], onChange: function () { draw(); } });
+var sb = L.slider({ label: 'averaging interval [0, b] in periods', min: 0.1, max: 2, step: 0.01, value: 1, digits: 2, onInput: function () { draw(); } });
+var sv = L.slider({ label: 'peak V₀ (V)', min: 1, max: 5, step: 0.1, value: 4, digits: 1, onInput: function () { draw(); } });
+var sr = L.slider({ label: 'load resistance R (Ω)', min: 1, max: 20, step: 1, value: 10, digits: 0, onInput: function () { draw(); } });
+addc(wv, sb, sv, sr);
+function draw() {
+  var w = TW[wv.get()], b = sb.get(), V = sv.get(), R = sr.get(), f = function (t) { return V * w.f(t); }, f2 = function (t) { return f(t) * f(t); };
+  P1.clear(); P2.clear();
+  var avg = L.simpson(f, 0, b, 800) / b, ms = L.simpson(f2, 0, b, 800) / b, rms = Math.sqrt(ms);
+  P1.area(P1.g, [[0, 0]].concat(P1.fn(f, 0, b, 800), [[b, 0]]), { fill: 'var(--fill)' });
+  P1.rect(P1.g, 0, 0, b, avg, { fill: 'none', stroke: 'var(--green)', 'stroke-width': 2.2 });
+  P1.line(P1.g, 0, rms, b, rms, { stroke: 'var(--orange)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }); P1.line(P1.g, 0, -rms, b, -rms, { stroke: 'var(--orange)', 'stroke-width': 1.4, 'stroke-dasharray': '3 4', opacity: 0.6 });
+  P1.poly(P1.g, P1.fn(f, 0, 2, 1000), { stroke: 'var(--blue)', 'stroke-width': 2.4 }); P1.line(P1.g, b, -5.5, b, 5.5, { stroke: 'var(--muted)', 'stroke-dasharray': '4 3' });
+  P1.text(P1.top, 2, avg, 'average', { fill: 'var(--green)', 'text-anchor': 'end', dy: -4, 'class': 'sm' }); P1.text(P1.top, 2, rms, 'RMS', { fill: 'var(--orange)', 'text-anchor': 'end', dy: -4, 'class': 'sm' });
+  P2.area(P2.g, [[0, 0]].concat(P2.fn(f2, 0, b, 800), [[b, 0]]), { fill: 'var(--fill2)' });
+  P2.rect(P2.g, 0, 0, b, ms, { fill: 'none', stroke: 'var(--orange)', 'stroke-width': 2.2 });
+  P2.poly(P2.g, P2.fn(f2, 0, 2, 1000), { stroke: 'var(--blue)', 'stroke-width': 2.4 }); P2.line(P2.g, b, 0, b, 30, { stroke: 'var(--muted)', 'stroke-dasharray': '4 3' });
+  var pk = 0; for (var i = 0; i <= 400; i++) pk = Math.max(pk, Math.abs(f(2 * i / 400)));
+  out([['average value (green rectangle)', fmt(avg, 4) + ' V'], ['mean square (orange rectangle)', fmt(ms, 4) + ' V²'], ['RMS = √(mean square)', fmt(rms, 4) + ' V'],
+       ['peak |v|', fmt(pk, 3) + ' V'], ['average power  V²<sub>RMS</sub> / R', fmt(ms / R, 4) + ' W'], ['peak power  V²<sub>peak</sub> / R', fmt(pk * pk / R, 4) + ' W']],
+      'The green rectangle has the same area as the shaded region under v: its height is the average value (1/b)∫v dt. In the lower picture the same is done for v²; the square root of that average is the RMS value. A sine with peak V₀ has RMS V₀/√2 ≈ 0.707·V₀, although its average over a period is 0. Use b = 1 or 2 for full periods.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

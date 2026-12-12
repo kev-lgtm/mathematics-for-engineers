@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who grows fastest? Powers against exponentials and logarithms</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Who grows fastest? Powers against exponentials and logarithms</h1><p>The vertical axis shows the <b>logarithm of the ratio</b> of two functions, so a ratio of 1 is at 0 and the ratio tends to 0 where the curve heads downward. Every exponential eventually beats every power, and every power beats the logarithm.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,mode='pow';
+var sg=KAI.seg({legend:'Compare',value:'pow',options:[{value:'pow',label:'xⁿ against eˣ'},{value:'log',label:'ln x against xᵃ'}],onChange:function(k){mode=k;sn.el.style.display=k==='pow'?'':'none';sa.el.style.display=k==='log'?'':'none';build();}});
+var sn=KAI.slider({label:'power n',min:1,max:8,step:1,value:3,digits:0,onInput:function(){draw();}}),sa=KAI.slider({label:'exponent a',min:0.1,max:1,step:0.05,value:0.5,digits:2,onInput:function(){draw();}}),sx=KAI.slider({label:'x',min:2,max:40,step:1,value:20,digits:0,onInput:function(){draw();}});sa.el.style.display='none';
+KAI.$('#ctl').append(sg.el,sn.el,sa.el,sx.el);
+function R(x){return mode==='pow'?Math.pow(x,sn.get())/Math.exp(x):Math.log(x)/Math.pow(x,sa.get());}
+function build(){KAI.clear(svg);P=KAI.graph(svg,mode==='pow'?{x:[0,40],y:[-14,4],xstep:10,ystep:2,ratio:0.55}:{x:[0,40],y:[-2,1],xstep:10,ystep:0.5,ratio:0.5});P.onResize(draw);draw();}
+function draw(){var c=KAI.clear(P.content),cu=[],last=null,x0=mode==='pow'?0.05:1.01;P.line(c,[0,0],[40,0],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.6});
+for(var x=x0;x<=40;x+=0.1){var v=Math.log10(R(x));if(isFinite(v)){cu.push([x,v]);if(v>=0)last=x;}}P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+var x=sx.get(),r=R(x);P.dot(c,[x,Math.log10(r)],7,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+var nm_=mode==='pow'?'xⁿ / eˣ with n = '+sn.get():'ln x / xᵃ with a = '+fmt(sa.get(),2);
+out([['ratio',nm_],['at x = '+x,r.toExponential(2)],['log₁₀ of the ratio',fmt(Math.log10(r),2)],['<b>last x where the ratio ≥ 1</b>',last===null?'never':'≈ '+fmt(last,1)]],mode==='pow'?'xⁿ/eˣ rises to a peak near x = n and then falls to 0: whatever n is, the exponential wins in the end, so lim xⁿ/eˣ = 0. A bigger n only delays the moment.':'ln x/xᵃ → 0 as x → ∞ for every a &gt; 0, but slowly for small a: logarithms grow slower than every positive power.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

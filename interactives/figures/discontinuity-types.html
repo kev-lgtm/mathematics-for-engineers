@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four ways to fail to be continuous</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Four ways to fail to be continuous</h1><p>Move the approach distance <span class="v">t</span> and compare what happens from the left and from the right of <span class="v">a</span>. A function is continuous at <span class="v">a</span> only if both one-sided limits exist, are equal, and equal <span class="v">f(a)</span>.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-3,3],y:[-3,3],xstep:1,ystep:1,ratio:1}),cur='rem';
+var T={rem:['Removable',1],jump:['Jump',0],inf:['Infinite',0],osc:['Oscillating',0]};
+var sg=KAI.seg({legend:'Type',value:'rem',options:Object.keys(T).map(function(k){return {value:k,label:T[k][0]};}),onChange:function(k){cur=k;sv.el.style.display=k==='rem'?'':'none';sj.el.style.display=k==='jump'?'':'none';draw();}});
+var st=KAI.slider({label:'approach distance t',min:0.02,max:2,step:0.01,value:0.5,digits:2,onInput:function(){draw();}}),sv=KAI.slider({label:'value f(1) (removable)',min:-2,max:4,step:0.5,value:3,digits:1,onInput:function(){draw();}}),sj=KAI.slider({label:'jump height J',min:0.5,max:2.5,step:0.25,value:1.5,digits:2,onInput:function(){draw();}});
+sj.el.style.display='none';KAI.$('#ctl').append(sg.el,st.el,sv.el,sj.el);P.onResize(draw);
+function f(x){if(cur==='rem')return x===1?sv.get():x+1;if(cur==='jump')return x<0?-1:sj.get();if(cur==='inf')return 1/x;return Math.sin(1/x);}
+function draw(){var a=T[cur][1],t=st.get(),c=KAI.clear(P.content),runs=[],cu=[];
+for(var x=-3;x<=3+1e-9;x+=(cur==='osc'?0.0005:0.01)){if(Math.abs(x-a)<1e-9){if(cu.length>1)runs.push(cu);cu=[];continue;}var y=f(x);if(isFinite(y)&&Math.abs(y)<=3.2)cu.push([x,y]);else{if(cu.length>1)runs.push(cu);cu=[];}}if(cu.length>1)runs.push(cu);
+runs.forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':cur==='osc'?1.2:2.8});});
+if(cur==='rem'){P.dot(c,[1,2],6,{fill:'var(--bg)',stroke:'var(--blue)','stroke-width':2});P.dot(c,[1,sv.get()],6,{fill:'var(--verm)'});}
+if(cur==='jump'){P.dot(c,[0,-1],6,{fill:'var(--bg)',stroke:'var(--blue)','stroke-width':2});P.dot(c,[0,sj.get()],6,{fill:'var(--blue)'});}
+P.line(c,[a,-3],[a,3],{stroke:'var(--axis)','stroke-dasharray':'4 4'});
+var xl=a-t,xr=a+t,yl=f(xl),yr=f(xr);[[xl,yl],[xr,yr]].forEach(function(p,i){if(isFinite(p[1])&&Math.abs(p[1])<=3.2)P.dot(c,p,6,{fill:i?'var(--green)':'var(--orange)',stroke:'var(--bg)','stroke-width':1.5});});
+var rows=[['left value f(a − t)',fmt(yl,3)],['right value f(a + t)',fmt(yr,3)]],note,fa;
+if(cur==='rem'){fa=sv.get();rows.push(['one-sided limits','both → 2'],['f(1)',fmt(fa,1)]);note=Math.abs(fa-2)<1e-9?'f(1) = 2 equals the limit: the hole is filled and f is continuous. Move f(1) away from 2 to break it.':'Removable: the limit exists (2) but f(1) is different (or missing). Redefining f(1) = 2 repairs it.';}
+else if(cur==='jump'){rows.push(['left limit','−1'],['right limit',fmt(sj.get(),2)],['jump',fmt(sj.get()+1,2)]);note='Jump: both one-sided limits exist but differ, so the two-sided limit does not exist. No redefinition of f(0) can repair this.';}
+else if(cur==='inf'){rows.push(['left limit','−∞'],['right limit','+∞']);note='Infinite discontinuity (vertical asymptote): the values grow without bound, so no finite limit exists.';}
+else{rows.push(['limits','none: values keep swinging between −1 and 1']);note='Oscillating: as x → 0 the values never settle (infinitely many oscillations), so neither one-sided limit exists, even though f stays bounded.';}
+out(rows,note);}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain and range as shadows of the graph</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Domain and range as shadows of the graph</h1><p>Move <span class="v">x</span> along the horizontal axis. The graph lies above the <b>domain</b> (blue shadow on the x-axis) and to the right of the <b>range</b> (red shadow on the y-axis). The last choice is not a function: a vertical line meets it twice.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-5,5],y:[-4,4]}),cur='semi';
+var F={semi:['√(4 − x²)',function(x){return 4-x*x>=0?Math.sqrt(4-x*x):NaN;},'[−2, 2]','[0, 2]'],inv:['1/x',function(x){return Math.abs(x)<1e-9?NaN:1/x;},'all x ≠ 0','all y ≠ 0'],sqrt:['√x',function(x){return x>=0?Math.sqrt(x):NaN;},'[0, ∞)','[0, ∞)'],sq:['x² − 2',function(x){return x*x-2;},'all x','[−2, ∞)'],ln:['ln x',function(x){return x>0?Math.log(x):NaN;},'(0, ∞)','all y'],circ:['circle x² + y² = 4',function(x){return 4-x*x>=0?Math.sqrt(4-x*x):NaN;},'[−2, 2]','[−2, 2]']};
+var sg=KAI.seg({legend:'Graph',value:'semi',options:Object.keys(F).map(function(k){return {value:k,label:F[k][0]};}),onChange:function(k){cur=k;draw();}}),sx=KAI.slider({label:'x',min:-4.5,max:4.5,step:0.05,value:1,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sx.el);P.onResize(draw);
+function draw(){var f=F[cur][1],c=KAI.clear(P.content),runs=[],cu=[],dom=[],yl=[],yh=[],ds=null;
+for(var i=-500;i<=500;i++){var x=i/100,y=f(x);if(isFinite(y)){if(Math.abs(y)<=4.3)cu.push([x,y]);else{if(cu.length>1)runs.push(cu);cu=[];}if(ds===null)ds=x;}else{if(cu.length>1)runs.push(cu);cu=[];if(ds!==null){dom.push([ds,x-0.01]);ds=null;}}}
+if(cu.length>1)runs.push(cu);if(ds!==null)dom.push([ds,5]);
+runs.forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':2.8});if(cur==='circ')P.polyline(c,r.map(function(p){return [p[0],-p[1]];}),{stroke:'var(--blue)','stroke-width':2.8});});
+dom.forEach(function(d){P.line(c,[d[0],0],[d[1],0],{stroke:'var(--blue)','stroke-width':7,'stroke-opacity':0.35});});
+var ys=[];runs.forEach(function(r){r.forEach(function(p){ys.push(p[1]);if(cur==='circ')ys.push(-p[1]);});});
+if(ys.length){P.line(c,[0,Math.min.apply(null,ys)],[0,Math.max.apply(null,ys)],{stroke:'var(--verm)','stroke-width':7,'stroke-opacity':0.35});}
+var x0=sx.get(),y0=f(x0),rows=[['graph','<b>'+F[cur][0]+'</b>'],['domain','<span class="blue">'+F[cur][2]+'</span>'],['range','<span class="verm">'+F[cur][3]+'</span>']],note;
+if(isFinite(y0)){var pts=cur==='circ'?[y0,-y0]:[y0];P.line(c,[x0,-4],[x0,4],{stroke:'var(--axis)','stroke-dasharray':'4 4'});pts.forEach(function(y){if(Math.abs(y)<=4){P.dot(c,[x0,y],6,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});P.line(c,[x0,y],[0,y],{stroke:'var(--verm)','stroke-dasharray':'3 3'});P.dot(c,[0,y],4.5,{fill:'var(--verm)'});}});P.dot(c,[x0,0],4.5,{fill:'var(--blue)'});
+rows.push(['x = '+fmt(x0,2),cur==='circ'?'two values y = ±'+fmt(y0,3):'f(x) = '+fmt(y0,3)]);}else rows.push(['x = '+fmt(x0,2),'<span class="bad">not in the domain</span>']);
+note=cur==='circ'?'The vertical line through x meets the circle in two points, so one x has two values: this is a relation, not a function (the vertical-line test fails).':'Every x in the domain gives exactly one y. The blue band on the x-axis is the set of allowed inputs, the red band on the y-axis the set of outputs actually reached (clipped at ±4 in the picture).';
+out(rows,note);}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

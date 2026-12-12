@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimization: the strongest beam from a round log</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Optimization: the strongest beam from a round log</h1><p>Strength is proportional to w·d². With the corners of the beam on the circle, find the width that maximizes it.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Move w and watch the beam turn from a tall plank into a flat board.</li>
+    <li>The best beam has d = √2·w.</li>
+    <li>Compare the strength of the same beam laid flat.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var PL = L.plot(STAGE, { x: [-0.62, 0.62], y: [-0.62, 0.62], w: 380, hgt: 372, ml: 20, mb: 14, xstep: 0.5, ystep: 0.5 }); PL.svg.style.maxWidth = '360px'; PL.svg.style.alignSelf = 'center';
+var PS = L.plot(STAGE, { x: [0, 1], y: [0, 0.45], ratio: 0.5, xstep: 0.2, ystep: 0.1, xlabel: 'w / D', ylabel: 'S / D³', ml: 46 });
+var sw = L.slider({ label: 'width w (log diameter D = 1)', min: 0.05, max: 0.98, step: 0.005, value: 0.35, digits: 3, onInput: function () { draw(); } });
+addc(sw); PS.drag(function (x) { sw.set(Math.max(0.05, Math.min(0.98, x))); draw(); });
+function draw() {
+  var w = sw.get(), d = Math.sqrt(1 - w * w), S = function (q) { return q * (1 - q * q); }, wo = 1 / Math.sqrt(3), So = S(wo);
+  PL.clear(); var circ = []; for (var i = 0; i <= 100; i++) { var a = 2 * Math.PI * i / 100; circ.push([0.5 * Math.cos(a), 0.5 * Math.sin(a)]); }
+  PL.area(PL.g, circ, { fill: 'var(--fill2)', stroke: 'var(--orange)', 'stroke-width': 2 });
+  PL.rect(PL.g, -w / 2, -d / 2, w / 2, d / 2, { fill: 'var(--fill)', stroke: 'var(--blue)', 'stroke-width': 2.4 });
+  PL.line(PL.g, -w / 2, -d / 2, w / 2, d / 2, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4' });
+  PL.line(PL.top, -w / 2, -d / 2 - 0.03, w / 2, -d / 2 - 0.03, { stroke: 'var(--blue)', 'stroke-width': 3 }); PL.text(PL.top, 0, -d / 2 - 0.03, 'w', { fill: 'var(--blue)', 'text-anchor': 'middle', dy: -6 });
+  PL.line(PL.top, w / 2 + 0.03, -d / 2, w / 2 + 0.03, d / 2, { stroke: 'var(--verm)', 'stroke-width': 3 }); PL.text(PL.top, w / 2 + 0.03, 0, 'd', { fill: 'var(--verm)', dx: 8, dy: 4 });
+  PS.clear(); PS.poly(PS.g, PS.fn(S, 0, 1, 300), { stroke: 'var(--blue)', 'stroke-width': 2.8 }); PS.line(PS.g, wo, 0, wo, So, { stroke: 'var(--green)', 'stroke-dasharray': '5 4' }); PS.dot(PS.top, wo, So, 5, { fill: 'var(--green)' }); PS.dot(PS.top, w, S(w), 6);
+  out([['w, d (with w² + d² = D²)', fmt(w, 3) + ', ' + fmt(d, 3)], ['d / w', fmt(d / w, 3)], ['strength S = w·d²', fmt(S(w), 4)], ['best width  D/√3', fmt(wo, 4)], ['best strength', fmt(So, 4)], ['S as a fraction of the best', fmt(S(w) / So * 100, 1) + ' %'], ['same beam laid flat (S = d·w²)', fmt(d * w * w, 4)]],
+      'Strength is proportional to w·d². With the corners on the circle, S(w) = w(D² − w²). Its maximum (green) is at w = D/√3, where d = √2·w: the strongest beam is about 1.41 times as deep as it is wide.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

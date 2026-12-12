@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monotone and bounded sequences: when they must converge</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Monotone and bounded sequences: when they must converge</h1><p>A sequence that is monotone and bounded must converge (the monotone convergence theorem). Choose a sequence and move the candidate bound <span class="v">M</span>: the terms stay below it, or they do not.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-1,31],y:[-0.5,4],xstep:5,ystep:0.5,ratio:0.5}),cur='up';
+var SEQ={up:['1 − 1/n',function(n){return 1-1/n;}],down:['1 + 1/n',function(n){return 1+1/n;}],wave:['1 + (−1)ⁿ/n',function(n){return 1+(n%2?-1:1)/n;}],sqrt:['√n (unbounded)',function(n){return Math.sqrt(n);}]};
+var sg=KAI.seg({legend:'Sequence',value:'up',options:Object.keys(SEQ).map(function(k){return {value:k,label:SEQ[k][0]};}),onChange:function(k){cur=k;draw();}}),sm=KAI.slider({label:'candidate upper bound M',min:0.5,max:4,step:0.05,value:1.5,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sm.el);P.onResize(draw);
+function draw(){var f=SEQ[cur][1],M=sm.get(),c=KAI.clear(P.content),inc=true,dec=true,mx=-1e9,mn=1e9,out_=0;
+for(var n=1;n<=300;n++){var a=f(n);if(n>1){var p=f(n-1);if(a<p-1e-12)inc=false;if(a>p+1e-12)dec=false;}mx=Math.max(mx,a);mn=Math.min(mn,a);}
+P.line(c,[-1,M],[31,M],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.8});
+for(var n=1;n<=30;n++){var a=f(n),ok=a<=M+1e-9;if(!ok)out_++;if(a<=4.2)P.dot(c,[n,a],4.5,ok?{fill:'var(--blue)'}:{fill:'var(--bg)',stroke:'var(--verm)','stroke-width':1.8});}
+var mono=inc?'increasing':dec?'decreasing':'not monotone',bnd=cur==='sqrt'?'unbounded above':'bounded (between '+fmt(mn,2)+' and '+fmt(mx,2)+')',conv=(inc||dec)&&cur!=='sqrt';
+out([['monotone?','<b>'+mono+'</b>'],['bounded?',bnd],['terms above M (of the first 30)',String(out_)],['<b>theorem applies?</b>',conv?'<span class="ok">yes: monotone and bounded, so it converges</span>':cur==='wave'?'no (not monotone)':'no (not bounded)']],cur==='wave'?'The theorem is only a sufficient condition: this sequence is not monotone, but it still converges to 1. Boundedness alone is not enough either: (−1)ⁿ is bounded and diverges.':cur==='sqrt'?'√n is increasing but not bounded: no bound M works for all n, and the sequence diverges to ∞. Monotone alone is not enough.':'Increasing and bounded above (or decreasing and bounded below) forces convergence: the terms pile up against the bound, and the limit is the least upper bound (or greatest lower bound).');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

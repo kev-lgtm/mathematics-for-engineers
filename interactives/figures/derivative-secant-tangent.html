@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derivative — dynamic visualization</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --tan:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1240px,100%);
+    height:min(830px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 356px;
+    gap:16px;
+  }
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.62);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d.left{background:var(--left);box-shadow:0 0 9px var(--left)}
+  .d.right{background:var(--right);box-shadow:0 0 9px var(--right)}
+  .d.tan{background:var(--tan);box-shadow:0 0 9px var(--tan)}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  /* ---------- panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:11px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:7px 11px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .mini-wrap{
+    position:relative;height:150px;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    overflow:hidden;flex:none;
+  }
+  .mini-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.65;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:8px 11px;color:#a9b8cd;flex:none;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .t{color:#fcd34d}
+  .readout .note{margin-top:4px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:90px;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:56vh;min-height:330px}
+    .table-wrap{max-height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="fname" id="fname"></div>
+    <div class="legend">
+      <span><i class="d left"></i>secant, h &lt; 0</span>
+      <span><i class="d right"></i>secant, h &gt; 0</span>
+      <span><i class="d tan"></i>tangent</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <header>
+      <h1>The derivative as a limit</h1>
+      <p>Secants through <span class="hl">P</span> slide toward the tangent as <span class="hl">h → 0</span> &nbsp;·&nbsp; <b>drag the graph to move P</b></p>
+    </header>
+
+    <div class="funcs" id="funcs"></div>
+
+    <div class="row">
+      <button class="btn primary" id="play">❚❚ Pause</button>
+      <button class="btn" id="reset">↺ Restart</button>
+    </div>
+
+    <div class="slider-wrap">
+      <label><span>STEP  n</span><span id="stepOut">0.00</span></label>
+      <input id="scrub" type="range" min="0" max="12" step="0.01" value="0">
+    </div>
+
+    <div class="mini-wrap"><canvas id="mini"></canvas></div>
+
+    <div class="readout">
+      <div>h = <b id="ro-h">—</b></div>
+      <div><span class="l">x⁻</span> = <b id="ro-xl">—</b> &nbsp; <span class="l">m⁻</span> = <b id="ro-ml">—</b></div>
+      <div><span class="r">x⁺</span> = <b id="ro-xr">—</b> &nbsp; <span class="r">m⁺</span> = <b id="ro-mr">—</b></div>
+      <div>central (f(a+h)−f(a−h))/2h = <b id="ro-mc">—</b></div>
+      <div>tangent: <b id="ro-eq">—</b></div>
+      <div class="note" id="ro-note"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>n</th><th>h</th><th>m⁻ (h&lt;0)</th><th>m⁺ (h&gt;0)</th><th>central</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ======================= CONFIG ======================= */
+  const N_STEPS  = 12;      // approach steps
+  const STEP_DUR = 0.52;    // seconds per step
+
+  const FUNCS = [
+    {
+      id:'sq',
+      label:'f(x) = x²',
+      sub:'a = 1  ·  f ′(1) = 2',
+      f: x => x*x,
+      a: 1, df: x => 2*x,
+      xr:[-0.7, 2.7], yr:[-0.7, 6.6],
+      h0: 1.4
+    },
+    {
+      id:'sin',
+      label:'f(x) = sin x',
+      sub:'a = 0  ·  f ′(0) = 1',
+      f: Math.sin,
+      a: 0, df: Math.cos,
+      xr:[-3.6, 3.6], yr:[-2.0, 2.0],
+      h0: 2.5
+    },
+    {
+      id:'abs',
+      label:'f(x) = |x|',
+      sub:'a = 0  ·  no derivative',
+      f: x => Math.abs(x),
+      a: 0, df: x => Math.sign(x), sing: 0, kind: 'corner',
+      xr:[-3.1, 3.1], yr:[-0.7, 3.4],
+      h0: 2.4
+    },
+    {
+      id:'inv',
+      label:'f(x) = 1 / x',
+      sub:'a = 1  ·  f ′(1) = −1',
+      f: x => 1/x,
+      a: 1, df: x => -1/(x*x),
+      xr:[0.05, 2.6], yr:[-1.6, 5.6],
+      h0: 0.8
+    },
+    {
+      id:'cusp', label:'f(x) = x^(2/3)', sub:'a = 0  ·  cusp',
+      f: x => Math.cbrt(x*x), a: 0, df: x => 2/(3*Math.cbrt(x)), sing: 0, kind: 'cusp',
+      xr:[-2.2, 2.2], yr:[-0.6, 2.2], h0: 1.8
+    },
+    {
+      id:'vert', label:'f(x) = ∛x', sub:'a = 0  ·  vertical tangent',
+      f: Math.cbrt, a: 0, df: x => 1/(3*Math.cbrt(x*x)), sing: 0, kind: 'vert',
+      xr:[-2.2, 2.2], yr:[-1.9, 1.9], h0: 1.8
+    },
+    {
+      id:'jump', label:'f(x) = x+1 (x<0), x²−1 (x≥0)', sub:'a = 0  ·  discontinuity',
+      f: x => x < 0 ? x + 1 : x*x - 1, a: 0, df: x => x < 0 ? 1 : 2*x, sing: 0, kind: 'jump',
+      xr:[-2.2, 2.2], yr:[-2, 4], h0: 1.8
+    }
+  ];
+
+  /* ======================= STATE ======================= */
+  let cfg      = FUNCS[0];
+  let A        = FUNCS[0].a;                       // the movable point P
+  const kindNow = () => (cfg.sing !== undefined && Math.abs(A - cfg.sing) < 1e-9) ? cfg.kind : 'smooth';
+  function fpNow(){ return kindNow() === 'smooth' ? cfg.df(A) : null; }
+  let step     = 0;
+  let playing  = true;
+  let ended    = false;
+  let records  = [];
+  let lastN    = -1;
+
+  let W=0,H=0,DPR=1;
+  let mW=0,mH=0;
+  let lastT = performance.now();
+
+  const canvas  = document.getElementById('c');
+  const ctx     = canvas.getContext('2d');
+  const mini    = document.getElementById('mini');
+  const mctx    = mini.getContext('2d');
+  const stage   = document.querySelector('.stage');
+  const miniWrap= document.querySelector('.mini-wrap');
+
+  const PAD = { l: 56, r: 26, t: 46, b: 46 };
+
+  /* ======================= GEOMETRY ======================= */
+  const plotW = () => Math.max(10, W - PAD.l - PAD.r);
+  const plotH = () => Math.max(10, H - PAD.t - PAD.b);
+
+  const X    = x  => PAD.l + (x - cfg.xr[0]) / (cfg.xr[1] - cfg.xr[0]) * plotW();
+  const Y    = y  => PAD.t + plotH() - (y - cfg.yr[0]) / (cfg.yr[1] - cfg.yr[0]) * plotH();
+  const invX = px => cfg.xr[0] + (px - PAD.l) / plotW() * (cfg.xr[1] - cfg.xr[0]);
+
+  const hEff = () => Math.min(cfg.h0, 0.92 * Math.min(A - cfg.xr[0], cfg.xr[1] - A));
+  const hAt = n => hEff() * Math.pow(0.5, n);
+
+  /* ======================= HELPERS ======================= */
+  function niceStep(span, target){
+    const raw = span / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n   = raw / mag;
+    const s   = n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10;
+    return s * mag;
+  }
+
+  const fmtTick = v => {
+    if (Math.abs(v) < 1e-9) return '0';
+    if (Math.abs(v) >= 1000) return v.toExponential(0);
+    return String(parseFloat(v.toFixed(4)));
+  };
+
+  const fmt = v => {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (v === 0) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e5 || a < 1e-4) return v.toExponential(2);
+    return String(parseFloat(v.toPrecision(5)));
+  };
+
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+  function drawDot(px, py, color, r, alpha, glow){
+    if (py < PAD.t - 2 || py > PAD.t + plotH() + 2 || px < PAD.l - 2 || px > PAD.l + plotW() + 2) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow){ ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function arrowHead(x, y, ang, color, size, alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size*Math.cos(ang-0.45), y - size*Math.sin(ang-0.45));
+    ctx.lineTo(x - size*Math.cos(ang+0.45), y - size*Math.sin(ang+0.45));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ======================= SLOPE MATH ======================= */
+  // slope of the secant from P=(a,f(a)) to Q=(a+dx, f(a+dx))
+  const secantSlope = dx => (cfg.f(A + dx) - cfg.f(A)) / dx;
+  const centralSlope = h => (cfg.f(A + h) - cfg.f(A - h)) / (2*h);
+
+  /* ======================= RESIZE ======================= */
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width);
+    H = Math.max(260, r.height);
+    canvas.width  = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const mr = miniWrap.getBoundingClientRect();
+    mW = Math.max(120, mr.width);
+    mH = Math.max(60,  mr.height);
+    mini.width  = Math.round(mW * DPR);
+    mini.height = Math.round(mH * DPR);
+    mctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  /* ======================= MAIN CANVAS ======================= */
+  function drawGrid(){
+    const [x0,x1] = cfg.xr, [y0,y1] = cfg.yr;
+    const sx = niceStep(x1-x0, 8), sy = niceStep(y1-y0, 6);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(148,163,184,0.085)';
+    ctx.beginPath();
+    const i0 = Math.ceil(x0/sx), i1 = Math.floor(x1/sx);
+    for (let i=i0;i<=i1;i++){
+      const px = Math.round(X(i*sx))+0.5;
+      ctx.moveTo(px, PAD.t); ctx.lineTo(px, PAD.t+plotH());
+    }
+    const j0 = Math.ceil(y0/sy), j1 = Math.floor(y1/sy);
+    for (let j=j0;j<=j1;j++){
+      const py = Math.round(Y(j*sy))+0.5;
+      ctx.moveTo(PAD.l, py); ctx.lineTo(PAD.l+plotW(), py);
+    }
+    ctx.stroke();
+
+    ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = 'rgba(148,163,184,0.5)';
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    for (let i=i0;i<=i1;i++){
+      if (i===0) continue;
+      ctx.fillText(fmtTick(i*sx), X(i*sx), PAD.t+plotH()+8);
+    }
+    ctx.textAlign='right'; ctx.textBaseline='middle';
+    for (let j=j0;j<=j1;j++){
+      if (j===0) continue;
+      ctx.fillText(fmtTick(j*sy), PAD.l-9, Y(j*sy));
+    }
+  }
+
+  function drawAxes(){
+    const [x0,x1] = cfg.xr, [y0,y1] = cfg.yr;
+    ctx.strokeStyle = 'rgba(148,163,184,0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (y0<=0 && y1>=0){
+      const py = Math.round(Y(0))+0.5;
+      ctx.moveTo(PAD.l, py); ctx.lineTo(PAD.l+plotW(), py);
+    }
+    if (x0<=0 && x1>=0){
+      const px = Math.round(X(0))+0.5;
+      ctx.moveTo(px, PAD.t); ctx.lineTo(px, PAD.t+plotH());
+    }
+    ctx.stroke();
+
+    ctx.font = 'italic 12px ui-serif, Georgia, serif';
+    ctx.fillStyle = 'rgba(148,163,184,0.6)';
+    ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText('x', PAD.l+plotW()-4, PAD.t+plotH()-18);
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('y', PAD.l+6, PAD.t+2);
+  }
+
+  function clipPlot(){
+    ctx.beginPath();
+    ctx.rect(PAD.l, PAD.t, plotW(), plotH());
+    ctx.clip();
+  }
+
+  function drawCurve(){
+    ctx.save();
+    clipPlot();
+    ctx.beginPath();
+    let started = false, prevY = null;
+    for (let px = PAD.l; px <= PAD.l+plotW(); px += 0.5){
+      const x = invX(px);
+      const y = cfg.f(x);
+      if (!isFinite(y)){ started=false; continue; }
+      const py = Y(y);
+      if (!started){ ctx.moveTo(px,py); started=true; }
+      else if (Math.abs(py-prevY) > plotH()*1.8 || (cfg.kind === 'jump' && x >= 0 && invX(px-0.5) < 0)){ ctx.moveTo(px,py); }
+      else ctx.lineTo(px,py);
+      prevY = py;
+    }
+    ctx.strokeStyle = 'rgba(147,197,253,0.9)';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.shadowColor = 'rgba(96,165,250,0.55)';
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    if (cfg.kind === 'jump'){            // open circle at the left limit, as in Fig. 1.17
+      ctx.shadowBlur = 0; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(X(0), Y(1), 5, 0, Math.PI*2);
+      ctx.fillStyle = '#0a1020'; ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function lineWithSlope(m, color, alpha, width, dash){
+    const a = A;
+    const y0 = cfg.f(a);
+    const x0 = cfg.xr[0], x1 = cfg.xr[1];
+    ctx.save();
+    clipPlot();
+    if (dash) ctx.setLineDash(dash);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(X(x0), Y(y0 + m*(x0-a)));
+    ctx.lineTo(X(x1), Y(y0 + m*(x1-a)));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTangent(){
+    const k = kindNow();
+    if (k === 'cusp' || k === 'vert'){
+      ctx.save(); clipPlot();
+      ctx.setLineDash([7,6]); ctx.strokeStyle = '#fbbf24'; ctx.globalAlpha = 0.8; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(X(A), PAD.t); ctx.lineTo(X(A), PAD.t + plotH()); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (fpNow() === null) return;
+    ctx.save();
+    ctx.shadowColor = 'rgba(251,191,36,0.85)';
+    ctx.shadowBlur = 16;
+    lineWithSlope(fpNow(), '#fbbf24', 0.95, 2.2);
+    ctx.restore();
+  }
+
+  function drawGhosts(now){
+    const maxN = Math.min(Math.floor(step + 1e-9), N_STEPS);
+    for (let n = 0; n < maxN; n++){
+      const h = hAt(n);
+      const alpha = 0.30 * Math.pow(0.80, maxN - n);
+      if (alpha < 0.012) continue;
+      lineWithSlope(secantSlope(-h), '#38bdf8', alpha, 1.3);
+      lineWithSlope(secantSlope( h), '#fb7185', alpha, 1.3);
+    }
+  }
+
+  function drawGuides(xQ, yQ, color){
+    const yP = cfg.f(A);
+    ctx.save();
+    clipPlot();
+    ctx.setLineDash([4,5]);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.42;
+    ctx.beginPath();
+    ctx.moveTo(X(A), Y(yP));
+    ctx.lineTo(X(xQ), Y(yP));
+    ctx.lineTo(X(xQ), Y(yQ));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* find a point on the curve at ~targetPx from P, walking in direction dir */
+  function curvePointAt(dir, targetPx){
+    const a = A;
+    const Px = X(a), Py = Y(cfg.f(a));
+    const spanX = cfg.xr[1] - cfg.xr[0];
+    const N = 300;
+    for (let i = 1; i <= N; i++){
+      const t = a + dir * spanX * (i/N);
+      if (t < cfg.xr[0] || t > cfg.xr[1]) break;
+      const y = cfg.f(t);
+      if (!isFinite(y)) break;
+      const px = X(t), py = Y(y);
+      if (Math.hypot(px-Px, py-Py) >= targetPx) return {x:px, y:py, px:Px, py:Py};
+    }
+    return null;
+  }
+
+  function drawFlowArrows(now){
+    const a = A;
+    const Px = X(a), Py = Y(cfg.f(a));
+    const phase = (now / 900) % 1;
+    const dist  = 48 + 42 * phase;
+    const alpha = 0.55 * Math.sin(Math.PI * phase) + 0.12;
+
+    for (const [dir, col] of [[-1,'#38bdf8'],[1,'#fb7185']]){
+      const p = curvePointAt(dir, dist);
+      if (!p) continue;
+      const ang = Math.atan2(p.py - p.y, p.px - p.x);
+      arrowHead(p.x, p.y, ang, col, 9, alpha);
+    }
+  }
+
+  function drawPoints(){
+    const a = A;
+    const yP = cfg.f(a);
+    const h  = hAt(step);
+
+    // slope triangles
+    const yL = cfg.f(a-h), yR = cfg.f(a+h);
+    if (isFinite(yL)) drawGuides(a-h, yL, '#38bdf8');
+    if (isFinite(yR)) drawGuides(a+h, yR, '#fb7185');
+
+    // P — the anchor point
+    drawDot(X(a), Y(yP), '#fbbf24', 7.5, 1, 22);
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.strokeStyle = '#0a1020';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(X(a), Y(yP), 7.5, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+
+    // moving points
+    if (isFinite(yL)) drawDot(X(a-h), Y(yL), '#38bdf8', 6.5, 1, 20);
+    if (isFinite(yR)) drawDot(X(a+h), Y(yR), '#fb7185', 6.5, 1, 20);
+
+    // slope badges
+    const pxL = Math.abs(X(a-h) - X(a));
+    const pxR = Math.abs(X(a+h) - X(a));
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textBaseline = 'middle';
+
+    const aL = clamp((pxL - 34)/46, 0, 1);
+    if (isFinite(yL) && aL > 0.03){
+      const s = 'm = ' + fmt(secantSlope(-h));
+      ctx.save();
+      ctx.globalAlpha = aL;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0a1020';
+      ctx.fillText(s, X(a-h) - 11 + 1, Y(yL) - 15 + 1);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText(s, X(a-h) - 11, Y(yL) - 15);
+      ctx.restore();
+    }
+    const aR = clamp((pxR - 34)/46, 0, 1);
+    if (isFinite(yR) && aR > 0.03){
+      const s = 'm = ' + fmt(secantSlope(h));
+      ctx.save();
+      ctx.globalAlpha = aR;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0a1020';
+      ctx.fillText(s, X(a+h) + 11 + 1, Y(yR) + 17 + 1);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillText(s, X(a+h) + 11, Y(yR) + 17);
+      ctx.restore();
+    }
+
+    // "P" label
+    ctx.save();
+    ctx.font = '600 12px ui-monospace, monospace';
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('P', X(a) - 12, Y(yP) - 6);
+    ctx.restore();
+  }
+
+  function drawMain(now){
+    ctx.clearRect(0,0,W,H);
+    drawGrid();
+    drawAxes();
+    drawTangent();
+    drawGhosts(now);
+    drawCurve();
+
+    // current secants (bright, on top of curve)
+    const h = hAt(step);
+    lineWithSlope(secantSlope(-h), '#38bdf8', 0.95, 2.0);
+    lineWithSlope(secantSlope( h), '#fb7185', 0.95, 2.0);
+
+    drawPoints();
+    drawFlowArrows(now);
+  }
+
+  /* ======================= MINI CHART ======================= */
+  function drawMini(){
+    mctx.clearRect(0,0,mW,mH);
+    const pad = { l: 34, r: 12, t: 26, b: 20 };
+    const pw = mW - pad.l - pad.r;
+    const ph = mH - pad.t - pad.b;
+
+    // background
+    mctx.fillStyle = 'rgba(8,13,24,0.55)';
+    mctx.fillRect(0,0,mW,mH);
+
+    const vals = [];
+    for (const r of records){
+      if (isFinite(r.mL)) vals.push(r.mL);
+      if (isFinite(r.mR)) vals.push(r.mR);
+    }
+    if (fpNow() !== null) vals.push(fpNow());
+    if (!vals.length) return;
+
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 1e-9){ hi = lo + 1; lo = lo - 1; }
+    const padY = (hi - lo) * 0.16;
+    lo -= padY; hi += padY;
+
+    const mx = n => pad.l + (n / N_STEPS) * pw;
+    const my = v => pad.t + ph - (v - lo) / (hi - lo) * ph;
+
+    // frame
+    mctx.strokeStyle = 'rgba(148,163,184,0.12)';
+    mctx.lineWidth = 1;
+    mctx.beginPath();
+    mctx.moveTo(pad.l+0.5, pad.t);
+    mctx.lineTo(pad.l+0.5, pad.t+ph+0.5);
+    mctx.lineTo(pad.l+pw, pad.t+ph+0.5);
+    mctx.stroke();
+
+    // f'(a) target line
+    if (fpNow() !== null && fpNow() >= lo && fpNow() <= hi){
+      mctx.save();
+      mctx.setLineDash([4,4]);
+      mctx.strokeStyle = 'rgba(251,191,36,0.75)';
+      mctx.lineWidth = 1.3;
+      mctx.beginPath();
+      mctx.moveTo(pad.l, my(fpNow()));
+      mctx.lineTo(pad.l+pw, my(fpNow()));
+      mctx.stroke();
+      mctx.restore();
+
+      mctx.font = '9.5px ui-monospace, monospace';
+      mctx.fillStyle = 'rgba(251,191,36,0.9)';
+      mctx.textAlign = 'right';
+      mctx.textBaseline = 'bottom';
+      mctx.fillText("f ′(a)", pad.l + pw - 2, my(fpNow()) - 2);
+    }
+
+    // series
+    const series = (key, color) => {
+      mctx.beginPath();
+      let started = false;
+      for (const r of records){
+        const v = r[key];
+        if (!isFinite(v)) continue;
+        const px = mx(r.n), py = my(v);
+        if (!started){ mctx.moveTo(px,py); started = true; }
+        else mctx.lineTo(px,py);
+      }
+      mctx.strokeStyle = color;
+      mctx.lineWidth = 1.7;
+      mctx.lineJoin = 'round';
+      mctx.stroke();
+
+      for (const r of records){
+        const v = r[key];
+        if (!isFinite(v)) continue;
+        mctx.beginPath();
+        mctx.arc(mx(r.n), my(v), 2.4, 0, Math.PI*2);
+        mctx.fillStyle = color;
+        mctx.fill();
+      }
+    };
+    series('mL', '#38bdf8');
+    series('mR', '#fb7185');
+
+    // current emphasised dots
+    const last = records[records.length-1];
+    if (last){
+      for (const [k,c] of [['mL','#38bdf8'],['mR','#fb7185']]){
+        const v = last[k];
+        if (!isFinite(v)) continue;
+        mctx.save();
+        mctx.shadowColor = c; mctx.shadowBlur = 10;
+        mctx.beginPath();
+        mctx.arc(mx(last.n), my(v), 4, 0, Math.PI*2);
+        mctx.fillStyle = c;
+        mctx.fill();
+        mctx.restore();
+      }
+    }
+
+    // labels
+    mctx.font = '9.5px ui-monospace, monospace';
+    mctx.fillStyle = 'rgba(148,163,184,0.65)';
+    mctx.textAlign = 'left';
+    mctx.textBaseline = 'top';
+    mctx.fillText('secant slope  m', 8, 6);
+    mctx.textAlign = 'right';
+    mctx.textBaseline = 'bottom';
+    mctx.fillText('n →', pad.l + pw, mH - 4);
+  }
+
+  /* ======================= RECORDS ======================= */
+  function makeRecord(n){
+    const h  = hAt(n);
+    const xL = A - h, xR = A + h;
+    return {
+      n, h, xL, xR,
+      mL: secantSlope(-h),
+      mR: secantSlope( h),
+      mC: centralSlope(h)
+    };
+  }
+
+  function updateRecords(){
+    const n = Math.min(Math.floor(step + 1e-9), N_STEPS);
+    if (n === lastN) return;
+    lastN = n;
+    records = [];
+    for (let i = 0; i <= n; i++) records.push(makeRecord(i));
+    renderTable();
+  }
+
+  function renderTable(){
+    const tb = document.getElementById('tbody');
+    tb.innerHTML = records.map(r => `
+      <tr>
+        <td>${r.n}</td>
+        <td>${fmt(r.h)}</td>
+        <td class="l">${fmt(r.mL)}</td>
+        <td class="r">${fmt(r.mR)}</td>
+        <td>${fmt(r.mC)}</td>
+      </tr>`).join('');
+    const wrap = tb.closest('.table-wrap');
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  /* ======================= READOUT ======================= */
+  const ro = {
+    h:  document.getElementById('ro-h'),
+    xl: document.getElementById('ro-xl'),
+    ml: document.getElementById('ro-ml'),
+    xr: document.getElementById('ro-xr'),
+    mr: document.getElementById('ro-mr'),
+    note: document.getElementById('ro-note'),
+    mc: document.getElementById('ro-mc'),
+    eq: document.getElementById('ro-eq')
+  };
+
+  function updateReadout(){
+    const a = A;
+    const h  = hAt(step);
+    const mL = secantSlope(-h);
+    const mR = secantSlope( h);
+
+    ro.h.textContent  = fmt(h);
+    ro.xl.textContent = fmt(a - h);
+    ro.ml.textContent = fmt(mL);
+    ro.xr.textContent = fmt(a + h);
+    ro.mr.textContent = fmt(mR);
+
+    ro.mc.textContent = fmt(centralSlope(h));
+    const k = kindNow(), fp = fpNow();
+    if (fp !== null){
+      const b = cfg.f(a) - fp * a;
+      ro.eq.textContent = `y = ${fmt(fp)}x ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}`;
+    } else {
+      ro.eq.textContent = (k === 'vert' || k === 'cusp') ? `x = ${fmt(a)}  (vertical)` : 'none';
+    }
+    const L = `<span class="l">${fmt(mL)}</span>`, R = `<span class="r">${fmt(mR)}</span>`;
+    const NOTE = {
+      smooth: `Both secant slopes squeeze toward <span class="t">f ′(a) = ${fmt(fp)}</span>. That common limit is the derivative.`,
+      corner: `Left slopes → ${L}, right slopes → ${R}: finite but different. A <b>corner</b>: no tangent line.`,
+      cusp:   `Left slopes → ${L} (−∞), right slopes → ${R} (+∞): opposite infinities. A <b>cusp</b>: no derivative.`,
+      vert:   `Both sides → ${R} (+∞): the same infinity. A <b>vertical tangent</b>: the graph crosses it smoothly, but f ′(a) is not a finite number.`,
+      jump:   `f is not even continuous at a, so the slopes ${L}, ${R} blow up. No tangent (differentiable ⇒ continuous).`
+    };
+    ro.note.innerHTML = NOTE[k] + (k === 'smooth' && cfg.sing !== undefined ? ' <i>(drag P onto the special point to see the failure.)</i>' : '');
+  }
+
+  /* ======================= UI ======================= */
+  const funcsEl = document.getElementById('funcs');
+  const playBtn = document.getElementById('play');
+  const resetBtn= document.getElementById('reset');
+  const scrub   = document.getElementById('scrub');
+  const stepOut = document.getElementById('stepOut');
+  const fnameEl = document.getElementById('fname');
+
+  FUNCS.forEach((fn, i) => {
+    const b = document.createElement('button');
+    b.className = 'func' + (i === 0 ? ' on' : '');
+    b.innerHTML = `${fn.label}<small>${fn.sub}</small>`;
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.func').forEach(e => e.classList.remove('on'));
+      b.classList.add('on');
+      cfg = fn;
+      A = fn.a;
+      hardReset();
+    });
+    funcsEl.appendChild(b);
+  });
+
+  function updateFname(){
+    fnameEl.innerHTML = `f(x) = ${cfg.label.replace(/^f\(x\) = /,'')} &nbsp;<em>at a = ${fmt(A)}</em>`;
+  }
+
+  function updatePlayBtn(){
+    if (ended)        playBtn.textContent = '↻ Replay';
+    else if (playing) playBtn.textContent = '❚❚ Pause';
+    else              playBtn.textContent = '▶ Play';
+  }
+
+  function hardReset(){
+    step = 0; ended = false; playing = true; lastN = -1; records = [];
+    scrub.value = 0;
+    stepOut.textContent = '0.00';
+    updateRecords();
+    updateFname();
+    updatePlayBtn();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (ended){ hardReset(); return; }
+    playing = !playing;
+    updatePlayBtn();
+  });
+
+  resetBtn.addEventListener('click', hardReset);
+
+  scrub.addEventListener('input', () => {
+    playing = false; ended = false;
+    step = parseFloat(scrub.value);
+    stepOut.textContent = step.toFixed(2);
+    updatePlayBtn();
+    updateRecords();
+  });
+
+  /* ======================= DRAG P ======================= */
+  let dragging = false;
+  function moveP(ev){
+    const r = canvas.getBoundingClientRect();
+    const span = cfg.xr[1] - cfg.xr[0];
+    let x = invX(ev.clientX - r.left);
+    x = Math.max(cfg.xr[0] + 0.06*span, Math.min(cfg.xr[1] - 0.06*span, x));
+    if (cfg.sing !== undefined && Math.abs(X(x) - X(cfg.sing)) < 9) x = cfg.sing;
+    if (x !== A){ A = x; hardReset(); }
+  }
+  canvas.style.cursor = 'ew-resize';
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', ev => { dragging = true; canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId); moveP(ev); });
+  canvas.addEventListener('pointermove', ev => { if (dragging) moveP(ev); });
+  canvas.addEventListener('pointerup',   () => { dragging = false; });
+
+  /* ======================= LOOP ======================= */
+  function tick(now){
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    if (playing && !ended){
+      step += dt / STEP_DUR;
+      if (step >= N_STEPS){
+        step = N_STEPS;
+        ended = true; playing = false;
+        updatePlayBtn();
+      }
+      scrub.value = step;
+      stepOut.textContent = step.toFixed(2);
+      updateRecords();
+    }
+
+    drawMain(now);
+    drawMini();
+    updateReadout();
+    requestAnimationFrame(tick);
+  }
+
+  /* ======================= INIT ======================= */
+  function init(){
+    resize();
+    hardReset();
+    if (window.ResizeObserver){
+      new ResizeObserver(resize).observe(stage);
+      new ResizeObserver(resize).observe(miniWrap);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+    lastT = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

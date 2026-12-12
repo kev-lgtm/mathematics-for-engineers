@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indeterminate forms: watch the limit appear</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Indeterminate forms: watch the limit appear</h1><p>Each case looks like <span class="v">0/0</span>, <span class="v">∞/∞</span>, <span class="v">∞ − ∞</span>, <span class="v">0·∞</span> or <span class="v">1<sup>∞</sup></span> at first sight, so substitution tells nothing. Push <span class="v">x</span> closer and closer: the values settle on the limit, and the algebraic trick explains why.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='fac';
+var C={fac:['0/0: (x² − 1)/(x − 1), x → 1',function(k){var x=1+Math.pow(10,-k);return (x*x-1)/(x-1);},2,[1.5,3.2],0.5,'Factor and cancel: (x − 1)(x + 1)/(x − 1) = x + 1 → 2.',function(k){return '1 + 10^−'+k;}],conj:['0/0: (√(x + 4) − 2)/x, x → 0',function(k){var x=Math.pow(10,-k);return (Math.sqrt(x+4)-2)/x;},0.25,[0.2,0.3],0.05,'Multiply by the conjugate: x/(x(√(x + 4) + 2)) = 1/(√(x + 4) + 2) → 1/4.',function(k){return '10^−'+k;}],sinc:['0/0: sin x / x, x → 0',function(k){var x=Math.pow(10,-k);return Math.sin(x)/x;},1,[0.8,1.05],0.05,'The standard limit sin x / x → 1 (from the squeeze theorem).',function(k){return '10^−'+k;}],hi:['∞/∞: (3x² + x)/(5x² − 1), x → ∞',function(k){var x=Math.pow(10,k);return (3*x*x+x)/(5*x*x-1);},0.6,[0.5,1.1],0.1,'Divide by the highest power x²: (3 + 1/x)/(5 − 1/x²) → 3/5.',function(k){return '10^'+k;}],dif:['∞ − ∞: √(x² + x) − x, x → ∞',function(k){var x=Math.pow(10,k);return Math.sqrt(x*x+x)-x;},0.5,[0.35,0.55],0.05,'Multiply by the conjugate: x/(√(x² + x) + x) = 1/(√(1 + 1/x) + 1) → 1/2.',function(k){return '10^'+k;}],one:['1^∞: (1 + 1/x)ˣ, x → ∞',function(k){var x=Math.pow(10,k);return Math.pow(1+1/x,x);},Math.E,[1.9,2.8],0.2,'Neither “1 to anything is 1” nor “bigger than 1 to ∞ is ∞” applies: the limit is the number e.',function(k){return '10^'+k;}],zi:['0·∞: x ln x, x → 0⁺',function(k){var x=Math.pow(10,-k);return x*Math.log(x);},0,[-0.45,0.1],0.1,'Rewrite as ln x/(1/x) (a ∞/∞ form): the power 1/x beats the logarithm, so the product → 0.',function(k){return '10^−'+k;}]};
+var sg=KAI.seg({legend:'Case',value:'fac',options:Object.keys(C).map(function(k){return {value:k,label:C[k][0].split(':')[0]+' '+(k==='fac'?'factor':k==='conj'?'conjugate':k==='sinc'?'sin x/x':k==='hi'?'powers':k==='dif'?'√':k==='one'?'e':'x ln x')};}),onChange:function(k){cur=k;build();}});
+var sk=KAI.slider({label:'how close: step k',min:0,max:6,step:1,value:2,digits:0,onInput:function(){draw();}});KAI.$('#ctl').append(sg.el,sk.el);
+function build(){KAI.clear(svg);var D=C[cur];P=KAI.graph(svg,{x:[0,6],y:D[3],xstep:1,ystep:D[4],ratio:0.5});P.onResize(draw);draw();}
+function draw(){var D=C[cur],f=D[1],L=D[2],c=KAI.clear(P.content),k0=sk.get();P.line(c,[0,L],[6,L],{stroke:'var(--green)','stroke-dasharray':'6 4','stroke-width':1.8});
+for(var k=0;k<=6;k++){P.dot(c,[k,f(k)],k===k0?7:4.5,{fill:k===k0?'var(--orange)':'var(--blue)',stroke:k===k0?'var(--bg)':'none','stroke-width':2});}
+var rows=[['case','<b>'+D[0]+'</b>'],['x at step '+k0,D[6](k0)],['value f(x)',fmt(f(k0),8)],['<span class="green">limit L</span>',fmt(L,8)],['|f(x) − L|',fmt(Math.abs(f(k0)-L),8)]];out(rows,D[5]);}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

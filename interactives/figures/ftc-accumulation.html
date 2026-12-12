@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundamental Theorem: the area function and its slope</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Fundamental Theorem: the area function and its slope</h1><p>Slide x and watch the area A(x) grow under f (top) while its graph is drawn below. The slope of A at x is exactly f(x). Includes e^(−x²), whose antiderivative is not elementary.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>With sin x, move x past π: f turns negative and A starts to decrease.</li>
+    <li>Switch the tangent on and off: its slope matches the height of f.</li>
+    <li>With e^(−x²) see A level off at √π/2 even though no formula in elementary functions exists.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FS = {
+  sin: { f: Math.sin, a: 0, xr: [0, 2 * Math.PI], x0: 1.3, fy: [-1.3, 1.3], Ay: [-0.3, 2.3], lab: 'sin x', Al: '1 − cos x', lim: null },
+  gau: { f: function (x) { return Math.exp(-x * x); }, a: 0, xr: [-3, 3], x0: 0.8, fy: [-0.15, 1.15], Ay: [-1.1, 1.1], lab: 'e<sup>−x²</sup>', Al: '(√π/2)·erf x', lim: Math.sqrt(Math.PI) / 2 },
+  par: { f: function (x) { return x * x - 2 * x; }, a: 0, xr: [0, 4], x0: 2.5, fy: [-1.5, 8.5], Ay: [-1.6, 6], lab: 'x² − 2x', Al: 'x³/3 − x²', lim: null }
+};
+var P1 = L.plot(STAGE, { x: [0, 6.3], y: [-1.3, 1.3], ratio: 0.38, xstep: 1, ystep: 1, xlabel: 'x', ylabel: 'f', mb: 24 });
+var P2 = L.plot(STAGE, { x: [0, 6.3], y: [-0.3, 2.3], ratio: 0.38, xstep: 1, ystep: 1, xlabel: 'x', ylabel: 'A(x) = ∫ₐˣ f', mb: 24 });
+var fs = L.choice({ label: 'function f', value: 'sin', options: [['sin', 'sin x'], ['gau', 'e^(−x²)'], ['par', 'x² − 2x']], onChange: function () { var F = FS[fs.get()]; sx.range(F.xr[0], F.xr[1]); sx.set(F.x0); draw(); } });
+var sx = L.slider({ label: 'x (upper limit)', min: 0, max: 6.28, step: 0.01, value: 1.3, digits: 2, onInput: function () { draw(); } });
+var tg = L.check({ label: 'show the tangent to A at x', value: true, onChange: function () { draw(); } });
+addc(fs, sx, tg);
+P1.drag(function (x) { var F = FS[fs.get()]; sx.set(Math.max(F.xr[0], Math.min(F.xr[1], x))); draw(); });
+P2.drag(function (x) { var F = FS[fs.get()]; sx.set(Math.max(F.xr[0], Math.min(F.xr[1], x))); draw(); });
+function A(F, x) { return L.simpson(F.f, F.a, x, 300); }
+function draw() {
+  var F = FS[fs.get()], x = sx.get(), a = F.a;
+  P1.range(F.xr, F.fy); P2.range(F.xr, F.Ay); P1.clear(); P2.clear();
+  var sgn = x >= a ? 1 : -1;
+  var seg = P1.fn(F.f, a, x, 300), pos = seg.map(function (q) { return [q[0], Math.max(0, q[1])]; }), neg = seg.map(function (q) { return [q[0], Math.min(0, q[1])]; });
+  if (Math.abs(x - a) > 1e-9) { P1.area(P1.g, [[a, 0]].concat(pos, [[x, 0]]), { fill: sgn > 0 ? 'var(--fill)' : 'var(--fill2)' }); P1.area(P1.g, [[a, 0]].concat(neg, [[x, 0]]), { fill: sgn > 0 ? 'var(--fill2)' : 'var(--fill)' }); }
+  P1.poly(P1.g, P1.fn(F.f, F.xr[0], F.xr[1], 500), { stroke: 'var(--blue)', 'stroke-width': 2.6 });
+  P1.line(P1.g, x, 0, x, F.f(x), { stroke: 'var(--orange)', 'stroke-width': 2.4 });
+  P1.dot(P1.top, x, F.f(x), 5.5);
+  var curve = []; for (var i = 0; i <= 160; i++) { var t = F.xr[0] + (F.xr[1] - F.xr[0]) * i / 160; curve.push([t, A(F, t)]); }
+  if (F.lim != null) { P2.line(P2.g, F.xr[0], F.lim, F.xr[1], F.lim, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.1 }); P2.line(P2.g, F.xr[0], -F.lim, F.xr[1], -F.lim, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.1 }); P2.text(P2.top, F.xr[1], F.lim, '√π/2 ≈ 0.886', { 'text-anchor': 'end', dy: -5, 'class': 'sm' }); }
+  P2.poly(P2.g, curve, { stroke: 'var(--verm)', 'stroke-width': 1.5, opacity: 0.4 });
+  P2.poly(P2.g, curve.filter(function (q) { return sgn > 0 ? (q[0] >= a && q[0] <= x) : (q[0] <= a && q[0] >= x); }).concat([[x, A(F, x)]]), { stroke: 'var(--verm)', 'stroke-width': 3 });
+  var Ax = A(F, x); P2.dot(P2.top, x, Ax, 5.5);
+  if (tg.get()) { var m = F.f(x), d = (F.xr[1] - F.xr[0]) * 0.12; P2.line(P2.g, x - d, Ax - m * d, x + d, Ax + m * d, { stroke: 'var(--orange)', 'stroke-width': 2.4 }); }
+  var hh = 1e-3, dA = (A(F, x + hh) - A(F, x - hh)) / (2 * hh);
+  out([['x', fmt(x, 3)], ['f(x)', fmt(F.f(x), 4)], ['A(x) = ∫ f from ' + a + ' to x', fmt(Ax, 4)], ['slope of A at x (numerical)', fmt(dA, 4)], ['A′(x) = f(x)', fmt(F.f(x), 4)]],
+      'Fundamental Theorem: the slope of the accumulation curve A at x equals the height of f at x. Where f is negative (orange area), A decreases. For e<sup>−x²</sup> there is no elementary formula for A, yet A exists and levels off at ±√π/2.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substitution: the same area in x and in u</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Substitution: the same area in x and in u</h1><p>Cut the interval into strips. In the x-picture the integrand is f(g(x))·g′(x); in the u-picture it is f(u) over the stretched strips. Each pair of strips has the same area, which is why substitution works.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Move the highlighted strip and watch Δu/Δx follow g′(x).</li>
+    <li>Increase n: both sums approach the exact value F(g(b)) − F(g(a)).</li>
+    <li>Compare the three integrals: where g′ is large the strips in u are wide.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var EX = {
+  a: { lab: '∫ 2x cos(x²) dx,  u = x²', g: function (x) { return x * x; }, gp: function (x) { return 2 * x; }, f: Math.cos, F: Math.sin, a: 0, b: 1.2, fl: 'cos u' },
+  b: { lab: '∫ x e^(x²/2) dx,  u = x²/2', g: function (x) { return x * x / 2; }, gp: function (x) { return x; }, f: Math.exp, F: Math.exp, a: 0, b: 2, fl: 'e^u' },
+  c: { lab: '∫ 2x/(x²+1) dx,  u = x²+1', g: function (x) { return x * x + 1; }, gp: function (x) { return 2 * x; }, f: function (u) { return 1 / u; }, F: Math.log, a: 0, b: 2, fl: '1/u' }
+};
+var PX = L.plot(STAGE, { x: [0, 1], y: [0, 1], ratio: 0.42, xstep: 0.5, ystep: 1, xlabel: 'x', ylabel: 'f(g(x))·g′(x)' });
+var PU = L.plot(STAGE, { x: [0, 1], y: [0, 1], ratio: 0.42, xstep: 0.5, ystep: 1, xlabel: 'u', ylabel: 'f(u)' });
+var ex = L.choice({ label: 'integral', value: 'a', options: [['a', '2x cos(x²)'], ['b', 'x·e^(x²/2)'], ['c', '2x/(x²+1)']], onChange: function () { draw(); } });
+var sn = L.slider({ label: 'number of strips n', min: 2, max: 40, step: 1, value: 8, digits: 0, onInput: function () { sk.range(1, sn.get()); if (sk.get() > sn.get()) sk.set(sn.get()); draw(); } });
+var sk = L.slider({ label: 'highlighted strip', min: 1, max: 8, step: 1, value: 3, digits: 0, onInput: function () { draw(); } });
+addc(ex, sn, sk);
+function nice(m) { var p = Math.pow(10, Math.floor(Math.log(m) / Math.LN10)), r = m / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; }
+function draw() {
+  var e = EX[ex.get()], n = sn.get(), k = Math.min(sk.get(), n), a = e.a, b = e.b, dx = (b - a) / n, i;
+  var hx = function (x) { return e.f(e.g(x)) * e.gp(x); };
+  var ymx = 0, ymn = 1e9, umn = e.g(a), umx = e.g(b);
+  for (i = 0; i <= 200; i++) { var xx = a + (b - a) * i / 200; ymx = Math.max(ymx, hx(xx)); }
+  for (i = 0; i <= 200; i++) { var uu = umn + (umx - umn) * i / 200; ymn = Math.min(ymn, e.f(uu)); }
+  var fu = []; for (i = 0; i <= 200; i++) fu.push(e.f(umn + (umx - umn) * i / 200));
+  var fmax = Math.max.apply(null, fu);
+  PX.xr = [0, b * 1.05]; PX.range([0, b * 1.05], [0, ymx * 1.12]); PX.clear();
+  PU.range([Math.min(0, umn) , umx * 1.05], [0, fmax * 1.12]); PU.clear();
+  var sx = 0, su = 0, hk = null;
+  for (i = 0; i < n; i++) {
+    var x1 = a + i * dx, x2 = x1 + dx, xm = (x1 + x2) / 2, u1 = e.g(x1), u2 = e.g(x2), hgt = hx(xm), fh = e.f(e.g(xm));
+    sx += hgt * dx; su += fh * (u2 - u1);
+    var hi = (i + 1 === k), st = hi ? { fill: 'var(--fill2)', stroke: 'var(--orange)', 'stroke-width': 1.5 } : { fill: 'var(--fill)', stroke: 'var(--blue)', 'stroke-width': 0.6 };
+    PX.rect(PX.g, x1, 0, x2, hgt, JSON.parse(JSON.stringify(st)));
+    PU.rect(PU.g, u1, 0, u2, fh, JSON.parse(JSON.stringify(st)));
+    if (hi) hk = { dx: dx, du: u2 - u1, gp: e.gp(xm), xm: xm };
+  }
+  PX.poly(PX.g, PX.fn(hx, a, b, 300), { stroke: 'var(--blue)' });
+  PU.poly(PU.g, PU.fn(e.f, umn, umx, 300), { stroke: 'var(--blue)' });
+  var ex_ = e.F(umx) - e.F(umn);
+  out([['integral in x (n strips)', fmt(sx, 4)], ['integral in u (n strips)', fmt(su, 4)], ['exact value F(g(b)) − F(g(a))', fmt(ex_, 4)],
+       ['strip ' + k + ': Δx', fmt(hk.dx, 4)], ['strip ' + k + ': Δu = g(x₂) − g(x₁)', fmt(hk.du, 4)], ['g′(x) at the middle', fmt(hk.gp, 4)],
+       ['Δu / Δx', fmt(hk.du / hk.dx, 4)]],
+      'The orange strip has the <b>same area</b> in both pictures: its width in u is about g′(x)·Δx, and that factor is exactly what the integrand f(g(x))·g′(x) carries along. The lower picture has the integrand f(u): this is the integral after the substitution.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

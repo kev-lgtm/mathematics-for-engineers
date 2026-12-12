@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Even and odd functions: symmetry in a picture</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Even and odd functions: symmetry in a picture</h1><p>Move <span class="v">x</span>. For an <b>even</b> function the point at <span class="v">−x</span> is the mirror image in the y-axis; for an <b>odd</b> function it is the image under a half-turn about the origin. Most functions are neither.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-5,5],y:[-4,4]}),cur='sq';
+var F={sq:['x²',function(x){return x*x/2;}],abs:['|x|',function(x){return Math.abs(x);}],cos:['cos x',function(x){return 2*Math.cos(x);}],cube:['x³',function(x){return x*x*x/6;}],sin:['sin x',function(x){return 2*Math.sin(x);}],mix:['x² + x (neither)',function(x){return (x*x+x)/3;}],exp:['eˣ (neither)',function(x){return Math.exp(x)/3;}]};
+var sg=KAI.seg({legend:'Function (drawn scaled to fit)',value:'sq',options:Object.keys(F).map(function(k){return {value:k,label:F[k][0].split(' ')[0]};}),onChange:function(k){cur=k;draw();}}),sx=KAI.slider({label:'x',min:-4,max:4,step:0.1,value:1.5,digits:1,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sx.el);P.onResize(draw);
+function draw(){var f=F[cur][1],c=KAI.clear(P.content),cu=[],runs=[];
+for(var i=-500;i<=500;i++){var x=i/100,y=f(x);if(Math.abs(y)<=4.2)cu.push([x,y]);else{if(cu.length>1)runs.push(cu);cu=[];}}if(cu.length>1)runs.push(cu);
+runs.forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':3});});
+var ev=true,od=true;for(var x=0.1;x<=4.01;x+=0.1){if(Math.abs(f(-x)-f(x))>1e-9)ev=false;if(Math.abs(f(-x)+f(x))>1e-9)od=false;}
+var x0=sx.get(),y0=f(x0),yn=f(-x0);
+P.line(c,[x0,0],[x0,y0],{stroke:'var(--blue)','stroke-dasharray':'3 3'});P.line(c,[-x0,0],[-x0,yn],{stroke:'var(--verm)','stroke-dasharray':'3 3'});
+P.dot(c,[-x0,y0],11,{fill:'none',stroke:'var(--green)','stroke-width':2});P.dot(c,[-x0,-y0],11,{fill:'none',stroke:'var(--purple)','stroke-width':2});
+P.dot(c,[x0,y0],6,{fill:'var(--blue)',stroke:'var(--bg)','stroke-width':2});P.dot(c,[-x0,yn],7,{fill:'var(--verm)',stroke:'var(--bg)','stroke-width':2});
+out([['f(x), f(−x)',fmt(y0,3)+', '+fmt(yn,3)],['<span style="color:var(--green)">○ mirror in the y-axis</span>','(−x, f(x)) = ('+fmt(-x0,1)+', '+fmt(y0,2)+')'],['<span style="color:var(--purple)">○ half-turn about O</span>','(−x, −f(x)) = ('+fmt(-x0,1)+', '+fmt(-y0,2)+')'],['<b>type</b>',ev&&od?'zero function':ev?'<span class="ok">even</span>: f(−x) = f(x)':od?'<span class="ok">odd</span>: f(−x) = −f(x)':'<span class="bad">neither even nor odd</span>']],'The red point is the actual point (−x, f(−x)). If it lands on the green circle the function is even; on the purple circle, odd. Even graphs are mirror-symmetric about the y-axis, odd graphs are symmetric about the origin.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

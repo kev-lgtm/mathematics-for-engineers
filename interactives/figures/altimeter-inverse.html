@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The altimeter: an inverse function</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The altimeter: an inverse function</h1><p>In the ISA troposphere pressure falls with height: <span class="v">p(h) = 1013.25(1 − h/44.331)<sup>5.2559</sup> hPa</span>. A pressure altimeter measures <span class="v">p</span> and must report <span class="v">h</span>, so it uses the inverse function <span class="v">h(p)</span>: the same curve with the axes exchanged.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,mode='p';
+function pf(h){return 1013.25*Math.pow(1-h/44.331,5.2559);}function hf(p){return 44.331*(1-Math.pow(p/1013.25,1/5.2559));}
+var sg=KAI.seg({legend:'Direction',value:'p',options:[{value:'p',label:'Pressure from height p(h)'},{value:'h',label:'Altimeter: height from pressure h(p)'}],onChange:function(k){mode=k;sh.el.style.display=k==='p'?'':'none';sp.el.style.display=k==='h'?'':'none';if(k==='h')sp.set(Math.round(pf(sh.get())/5)*5);else sh.set(Math.round(hf(sp.get())*10)/10);build();}});
+var sh=KAI.slider({label:'height h',min:0,max:11,step:0.1,value:3,digits:1,unit:' km',onInput:function(){draw();}}),sp=KAI.slider({label:'pressure p',min:230,max:1010,step:5,value:700,digits:0,unit:' hPa',onInput:function(){draw();}});sp.el.style.display='none';
+KAI.$('#ctl').append(sg.el,sh.el,sp.el);
+function build(){KAI.clear(svg);P=KAI.graph(svg,mode==='p'?{x:[0,11],y:[0,1100],xstep:1,ystep:200,ratio:0.6}:{x:[0,1100],y:[0,11],xstep:200,ystep:2,ratio:0.6});P.onResize(draw);draw();}
+function draw(){var c=KAI.clear(P.content),pts=[];for(var i=0;i<=220;i++){var h=i/20;pts.push(mode==='p'?[h,pf(h)]:[pf(h),h]);}P.polyline(c,pts,{stroke:'var(--blue)','stroke-width':3});
+var h=mode==='p'?sh.get():hf(sp.get()),p=mode==='p'?pf(sh.get()):sp.get(),A=mode==='p'?[h,p]:[p,h];
+P.line(c,A,mode==='p'?[h,0]:[0,h],{stroke:'var(--orange)','stroke-dasharray':'4 3','stroke-width':1.8});P.line(c,A,mode==='p'?[0,p]:[p,0],{stroke:'var(--orange)','stroke-dasharray':'4 3','stroke-width':1.8});P.dot(c,A,7,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+out([['height h',fmt(h,3)+' km = '+fmt(h*3280.84,0)+' ft'],['pressure p',fmt(p,1)+' hPa'],['check: p(h(p))',fmt(pf(h),2)+' hPa'],['direction',mode==='p'?'<b>p(h)</b>: given h, find p':'<b>h(p)</b>: given the reading p, find h']],'p(h) is strictly decreasing, hence one-to-one, so it has an inverse. Reading the graph backwards (from p on the vertical axis to h on the horizontal axis) is exactly what the altimeter does: 700 hPa gives h = 3.012 km ≈ 9 880 ft. Switching the direction swaps the two axes.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

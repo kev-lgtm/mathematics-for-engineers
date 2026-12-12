@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The squeeze theorem: a function trapped between two others</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The squeeze theorem: a function trapped between two others</h1><p>If <span class="v">g(x) ≤ f(x) ≤ h(x)</span> near <span class="v">a</span> and both <span class="v">g</span> and <span class="v">h</span> tend to the same limit <span class="v">L</span>, then <span class="v">f</span> is forced to tend to <span class="v">L</span> as well. Zoom in with the slider.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='xs';
+var FN={xs:['x² sin(1/x)',function(x){return x===0?0:x*x*Math.sin(1/x);},function(x){return -x*x;},function(x){return x*x;},0,'−x² ≤ x² sin(1/x) ≤ x²',function(w){return [-1.2*w*w,1.2*w*w];}],sinc:['(sin x)/x',function(x){return x===0?1:Math.sin(x)/x;},function(x){return Math.cos(x);},function(){return 1;},1,'cos x ≤ (sin x)/x ≤ 1',function(w){return [1-0.9*w*w,1+0.2*w*w];}]};
+var sg=KAI.seg({legend:'Function',value:'xs',options:Object.keys(FN).map(function(k){return {value:k,label:FN[k][0]};}),onChange:function(k){cur=k;build();}});
+var sw=KAI.slider({label:'zoom: view half-width',min:0.2,max:1.5,step:0.1,value:1,digits:1,onInput:function(){build();}}),st=KAI.slider({label:'x',min:-1.5,max:1.5,step:0.01,value:0.5,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sw.el,st.el);
+function build(){KAI.clear(svg);var w=sw.get(),F=FN[cur];P=KAI.graph(svg,{x:[-w,w],y:F[6](w),xstep:w/2,ystep:cur==='xs'?w*w/2:w*w/4,ratio:0.6});P.onResize(draw);draw();}
+function draw(){var F=FN[cur],w=sw.get(),c=KAI.clear(P.content),lo=[],hi=[],fx=[];
+for(var i=-600;i<=600;i++){var x=w*i/600;lo.push([x,F[2](x)]);hi.push([x,F[3](x)]);}
+P.polyline(c,lo,{stroke:'var(--verm)','stroke-width':2});P.polyline(c,hi,{stroke:'var(--green)','stroke-width':2});
+for(var i=-3000;i<=3000;i++){var x=w*i/3000;if(Math.abs(x)>1e-9)fx.push([x,F[1](x)]);}P.polyline(c,fx,{stroke:'var(--blue)','stroke-width':1.4});
+var t=KAI.clamp(st.get(),-w,w);if(Math.abs(t)<1e-9)t=1e-9;var yl=F[2](t),yf=F[1](t),yh=F[3](t);
+P.line(c,[t,yl],[t,yh],{stroke:'var(--axis)','stroke-dasharray':'3 3'});P.dot(c,[t,yl],4.5,{fill:'var(--verm)'});P.dot(c,[t,yh],4.5,{fill:'var(--green)'});P.dot(c,[t,yf],6,{fill:'var(--blue)',stroke:'var(--bg)','stroke-width':1.5});P.dot(c,[0,F[4]],5,{fill:'var(--bg)',stroke:'var(--orange)','stroke-width':2});
+out([['<span class="verm">lower g(x)</span>',fmt(yl,6)],['<b style="color:var(--blue)">f(x)</b> at x = '+fmt(t,3),fmt(yf,6)],['<span class="green">upper h(x)</span>',fmt(yh,6)],['g ≤ f ≤ h ?',yl<=yf+1e-12&&yf<=yh+1e-12?'<span class="ok">yes</span>':'<span class="bad">no</span>'],['limit as x → 0',fmt(F[4],0)]],F[5]+'. Both bounds tend to '+F[4]+' as x → 0, so f is squeezed to '+F[4]+'. Zoom in: f may oscillate wildly (blue) but it can never leave the gap between the two bounds, and the gap closes.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

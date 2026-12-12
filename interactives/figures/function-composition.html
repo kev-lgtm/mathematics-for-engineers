@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composing functions: f∘g is not g∘f</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Composing functions: f∘g is not g∘f</h1><p>Pick two functions. The machine sends <span class="v">x</span> through <span class="v">g</span> first and then <span class="v">f</span> (<span class="v">f∘g</span>, orange), or the other way round (<span class="v">g∘f</span>, purple). The two results usually differ, and the domain can shrink.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-4,4],y:[-4,4]}),fk='sqrt',gk='add';
+var L={sq:['x²',function(x){return x*x;}],sqrt:['√x',function(x){return x>=0?Math.sqrt(x):NaN;}],inv:['1/x',function(x){return Math.abs(x)<1e-9?NaN:1/x;}],add:['x + 2',function(x){return x+2;}],sin:['sin x',function(x){return Math.sin(x);}]};
+function mk_(id,label,v,cb){return KAI.seg({legend:label,value:v,options:Object.keys(L).map(function(k){return {value:k,label:L[k][0]};}),onChange:cb});}
+var sf=mk_('f','f',fk,function(k){fk=k;draw();}),sg=mk_('g','g',gk,function(k){gk=k;draw();}),sx=KAI.slider({label:'x',min:-3.5,max:3.5,step:0.05,value:2,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sf.el,sg.el,sx.el);P.onResize(draw);
+function runs(fn,at,c){var rs=[],cu=[];for(var i=-400;i<=400;i++){var x=i/100,y=fn(x);if(isFinite(y)&&Math.abs(y)<=4.2)cu.push([x,y]);else{if(cu.length>1)rs.push(cu);cu=[];}}if(cu.length>1)rs.push(cu);rs.forEach(function(r){P.polyline(c,r,at);});}
+function draw(){var f=L[fk][1],g=L[gk][1],c=KAI.clear(P.content),x=sx.get();
+P.line(c,[-4,-4],[4,4],{stroke:'var(--axis)','stroke-dasharray':'5 4','stroke-width':1});
+runs(f,{stroke:'var(--blue)','stroke-width':1.6,'stroke-opacity':0.7},c);runs(g,{stroke:'var(--green)','stroke-width':1.6,'stroke-opacity':0.7},c);
+runs(function(t){return f(g(t));},{stroke:'var(--orange)','stroke-width':3.2},c);runs(function(t){return g(f(t));},{stroke:'var(--purple)','stroke-width':3.2,'stroke-dasharray':'8 4'},c);
+var gx=g(x),fg=f(gx),fx=f(x),gf=g(fx);function sh(v){return isFinite(v)?fmt(v,3):'<span class="bad">undefined</span>';}
+if(isFinite(fg)&&Math.abs(fg)<=4)P.dot(c,[x,fg],6,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});if(isFinite(gf)&&Math.abs(gf)<=4)P.dot(c,[x,gf],6,{fill:'var(--purple)',stroke:'var(--bg)','stroke-width':2});
+out([['<span class="green">g</span> = '+L[gk][0]+',  <span class="blue">f</span> = '+L[fk][0],''],['x → g(x) → <b>f(g(x))</b>',fmt(x,2)+' → '+sh(gx)+' → <span style="color:var(--orange)">'+sh(fg)+'</span>'],['x → f(x) → <b>g(f(x))</b>',fmt(x,2)+' → '+sh(fx)+' → <span style="color:var(--purple)">'+sh(gf)+'</span>'],['f∘g = g∘f here?',isFinite(fg)&&isFinite(gf)&&Math.abs(fg-gf)<1e-9?'yes (this x)':'no']],'Order matters: for f = √x and g = x + 2, f(g(x)) = √(x + 2) but g(f(x)) = √x + 2. Composition also needs g(x) to lie in the domain of f, so the domain of f∘g can be smaller than the domain of g.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

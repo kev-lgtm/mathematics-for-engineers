@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive sequences: the staircase (cobweb) picture</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Recursive sequences: the staircase (cobweb) picture</h1><p>A recursion <span class="v">aₙ₊₁ = f(aₙ)</span> is drawn as a staircase between the curve <span class="v">y = f(x)</span> and the line <span class="v">y = x</span>. The stairs settle where the curve crosses the line: a fixed point, the limit.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var svg2=svg,P,cur='newton';
+var FN={newton:['Newton for √2: (x + 2/x)/2',function(x){return (x+2/x)/2;},[0,3],0.5],cos:['cos x',function(x){return Math.cos(x);},[0,1.6],0.4],log:['logistic r·x(1 − x)',function(x,r){return r*x*(1-x);},[0,1.05],0.25]};
+var sg=KAI.seg({legend:'Recursion',value:'newton',options:Object.keys(FN).map(function(k){return {value:k,label:FN[k][0].split(':')[0]};}),onChange:function(k){cur=k;sx.set({newton:2,cos:1,log:0.3}[k]);build();}});
+var sx=KAI.slider({label:'start value a₁',min:0.05,max:3,step:0.05,value:2,digits:2,onInput:function(){draw();}}),sr=KAI.slider({label:'r (logistic only)',min:0.5,max:4,step:0.05,value:2.8,digits:2,onInput:function(){draw();}}),sn=KAI.slider({label:'number of steps',min:1,max:40,step:1,value:6,digits:0,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sx.el,sr.el,sn.el);
+function build(){KAI.clear(svg);var R=FN[cur][2];P=KAI.graph(svg,{x:R,y:R,xstep:FN[cur][3],ystep:FN[cur][3],ratio:1});P.onResize(draw);draw();}
+function draw(){var f=FN[cur][1],R=FN[cur][2],r=sr.get(),x=Math.min(sx.get(),R[1]-0.05),c=KAI.clear(P.content),pts=[[x,0]],seqv=[x],cu=[];
+for(var i=0;i<=200;i++){var t=R[0]+(R[1]-R[0])*i/200;var v=f(t,r);if(isFinite(v)&&Math.abs(v)<50)cu.push([t,v]);}
+P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.6});P.line(c,[R[0],R[0]],[R[1],R[1]],{stroke:'var(--axis)','stroke-dasharray':'5 4','stroke-width':1.6});
+for(var k=0;k<sn.get();k++){var y=f(x,r);if(!isFinite(y)||Math.abs(y)>1e6)break;pts.push([x,y]);pts.push([y,y]);x=y;seqv.push(y);}
+P.polyline(c,pts,{stroke:'var(--orange)','stroke-width':1.8});P.dot(c,pts[0],5,{fill:'var(--green)'});P.dot(c,pts[pts.length-1],6,{fill:'var(--verm)',stroke:'var(--bg)','stroke-width':1.5});
+var rows=[['first terms',seqv.slice(0,6).map(function(v){return fmt(v,4);}).join(', ')],['last term a<sub>'+seqv.length+'</sub>',fmt(seqv[seqv.length-1],6)]],note;
+if(cur==='newton'){rows.push(['error |aₙ − √2|',fmt(Math.abs(seqv[seqv.length-1]-Math.SQRT2),10)]);note='Each stair roughly squares the error, so the number of correct digits about doubles per step. The fixed point is √2 = 1.41421…';}
+else if(cur==='cos'){rows.push(['fixed point of cos x','0.739085…']);note='The stairs spiral in on the crossing of y = cos x and y = x: the limit is the solution of cos x = x.';}
+else{rows.push(['fixed point 1 − 1/r',r>1?fmt(1-1/r,4):'0']);note=r<3?'For r &lt; 3 the staircase settles on a fixed point.':r<3.57?'For r between 3 and about 3.57 the stairs settle into a cycle (two or more values): no single limit.':'For larger r the pattern never repeats: chaotic behaviour.';}
+out(rows,note);}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

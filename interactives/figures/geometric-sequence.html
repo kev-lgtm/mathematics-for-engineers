@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The geometric sequence aₙ = a₁·rⁿ⁻¹ and its sums</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The geometric sequence aₙ = a₁·rⁿ⁻¹ and its sums</h1><p>Move the ratio <span class="v">r</span>. For <span class="v">|r| &lt; 1</span> the terms shrink to 0 and the partial sums settle at <span class="v">a₁/(1 − r)</span>; for <span class="v">|r| &gt; 1</span> they blow up; for <span class="v">r = −1</span> they oscillate.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-1,21],y:[-3,3],xstep:5,ystep:1,ratio:0.5});
+var sr=KAI.slider({label:'ratio r',min:-1.5,max:1.5,step:0.05,value:0.8,digits:2,onInput:function(){draw();}}),sa=KAI.slider({label:'first term a₁',min:-2,max:2,step:0.5,value:1,digits:1,onInput:function(){draw();}}),ss=KAI.check({label:'Show the partial sums Sₙ',checked:true,onChange:draw});
+KAI.$('#ctl').append(sr.el,sa.el,ss.el);P.onResize(draw);
+function draw(){var r=sr.get(),a1=sa.get(),c=KAI.clear(P.content),S=0,off=0,Sn=[];
+var lim=Math.abs(r)<1?a1/(1-r):null;if(lim!==null&&Math.abs(lim)<=3&&ss.get())P.line(c,[-1,lim],[21,lim],{stroke:'var(--orange)','stroke-dasharray':'5 4','stroke-width':1.6});
+for(var n=1;n<=20;n++){var t=a1*Math.pow(r,n-1);S+=t;Sn.push(S);if(Math.abs(t)<=3.2)P.dot(c,[n,t],4.5,{fill:'var(--blue)'});else off++;if(ss.get()&&Math.abs(S)<=3.2)P.dot(c,[n,S],4,{fill:'var(--bg)',stroke:'var(--orange)','stroke-width':1.8});}
+var beh=Math.abs(r)<1?(r===0?'terms are 0 after the first':'converges to 0 ('+(r>0?'monotonically':'alternating sign')+')'):r===1?'constant':r===-1?'oscillates between a₁ and −a₁':(r>1?'diverges to ±∞':'diverges, alternating in sign and growing');
+out([['<span class="blue">terms</span>',beh],['a₂₀ = a₁r¹⁹',fmt(a1*Math.pow(r,19),4)],['<span style="color:var(--orange)">S₂₀ = a₁(1 − r²⁰)/(1 − r)</span>',r===1?fmt(20*a1,3):fmt(a1*(1-Math.pow(r,20))/(1-r),4)],['infinite sum a₁/(1 − r)',lim===null?'does not exist (|r| ≥ 1)':fmt(lim,4)]].concat(off?[['off the picture',off+' term'+(off>1?'s':'')+' beyond ±3']]:[]),'Filled dots: the terms aₙ. Hollow dots: the partial sums Sₙ = a₁ + … + aₙ. A geometric series converges exactly when |r| < 1, and then its sum is a₁/(1 − r).');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

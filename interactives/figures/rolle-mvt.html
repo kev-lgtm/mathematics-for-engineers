@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolle's theorem and the Mean Value Theorem</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Rolle's theorem and the Mean Value Theorem</h1><p>Drag the ends a and b of the chord. The Mean Value Theorem says that somewhere between them the tangent is parallel to the chord. When f(a) = f(b) the chord is horizontal and this is Rolle's theorem.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Use x³ on [0, 2]: the tangent is parallel to the chord at c = 2/√3 ≈ 1.155.</li>
+    <li>Press the Rolle button for x³ − 3x: the horizontal tangents appear.</li>
+    <li>Switch to |x| and take an interval containing 0: the theorem needs differentiability, and here no tangent is parallel to the chord.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FN = {
+  cub:  { f: function (x) { return x * x * x; }, d: function (x) { return 3 * x * x; }, xr: [-0.4, 3.1], yr: [-2, 12], a: 0, b: 2, lab: 'x³' },
+  cub3: { f: function (x) { return x * x * x - 3 * x; }, d: function (x) { return 3 * x * x - 3; }, xr: [-2.4, 2.4], yr: [-3.2, 3.2], a: -1.5, b: 1.9, lab: 'x³ − 3x' },
+  sin:  { f: Math.sin, d: Math.cos, xr: [-0.3, 6.6], yr: [-1.4, 1.4], a: 0.5, b: 4, lab: 'sin x' },
+  abs:  { f: Math.abs, d: function (x) { return x > 0 ? 1 : x < 0 ? -1 : NaN; }, xr: [-2.2, 2.6], yr: [-0.3, 2.8], a: -1, b: 2, lab: '|x|' }
+};
+var P = L.plot(STAGE, { x: [-0.4, 3.1], y: [-2, 12], ratio: 0.6, xstep: 1, ystep: 2 });
+var fn = L.choice({ label: 'function', value: 'cub', options: [['cub', 'x³'], ['cub3', 'x³ − 3x'], ['sin', 'sin x'], ['abs', '|x|']], onChange: function () { var F = FN[fn.get()]; sa.range(F.xr[0] + 0.05, F.xr[1] - 0.05); sb.range(F.xr[0] + 0.05, F.xr[1] - 0.05); sa.set(F.a); sb.set(F.b); draw(); } });
+var sa = L.slider({ label: 'a', min: -0.3, max: 3, step: 0.01, value: 0, digits: 2, onInput: function () { fix('a'); draw(); } });
+var sb = L.slider({ label: 'b', min: -0.3, max: 3, step: 0.01, value: 2, digits: 2, onInput: function () { fix('b'); draw(); } });
+var bt = L.h('button', { type: 'button', 'class': 'btn' }, 'Rolle: choose b with f(b) = f(a)');
+bt.addEventListener('click', function () {
+  var F = FN[fn.get()], a = sa.get(), fa = F.f(a), g = function (x) { return F.f(x) - fa; }, xs = a + 0.03, step = 0.01, found = null;
+  for (var x = xs; x < F.xr[1] - 0.05; x += step) { if (g(x) * g(x + step) <= 0) { var lo = x, hi = x + step; for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (g(lo) * g(m) <= 0) hi = m; else lo = m; } found = (lo + hi) / 2; break; } }
+  if (found != null) { sb.set(found); } draw(found == null ? 'no second point with the same height in the window' : '');
+});
+addc(fn, sa, sb); CTL.appendChild(bt);
+function fix(w) { if (sb.get() < sa.get() + 0.1) { if (w === 'a') sa.set(sb.get() - 0.1); else sb.set(sa.get() + 0.1); } }
+function draw(msg) {
+  var F = FN[fn.get()], a = sa.get(), b = sb.get(); P.range(F.xr, F.yr); P.clear();
+  var fa = F.f(a), fb = F.f(b), m = (fb - fa) / (b - a);
+  P.poly(P.g, P.fn(F.f, F.xr[0], F.xr[1], 500), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  P.line(P.g, F.xr[0], fa + m * (F.xr[0] - a), F.xr[1], fa + m * (F.xr[1] - a), { stroke: 'var(--verm)', 'stroke-width': 2, 'stroke-dasharray': '7 4' });
+  var cs = [], N = 600, prev = null;
+  for (var i = 0; i <= N; i++) { var x = a + (b - a) * i / N, g = F.d(x) - m;
+    if (prev && isFinite(g) && isFinite(prev.g) && prev.g * g <= 0) { var lo = prev.x, hi = x; for (var k = 0; k < 40; k++) { var mm = (lo + hi) / 2, gm = F.d(mm) - m; if ((F.d(lo) - m) * gm <= 0) hi = mm; else lo = mm; } var c = (lo + hi) / 2; if (Math.abs(F.d(c) - m) < 1e-3) cs.push(c); }
+    prev = { x: x, g: g }; }
+  var dd = (F.xr[1] - F.xr[0]) / 9;
+  cs.forEach(function (c) { P.line(P.g, c - dd, F.f(c) - m * dd, c + dd, F.f(c) + m * dd, { stroke: 'var(--green)', 'stroke-width': 2.6 }); P.dot(P.top, c, F.f(c), 5.5, { fill: 'var(--green)' }); });
+  [a, b].forEach(function (t) { P.line(P.g, t, F.yr[0], t, F.f(t), { stroke: 'var(--muted)', 'stroke-dasharray': '3 3' }); P.dot(P.top, t, F.f(t), 6, { fill: 'var(--orange)' }); });
+  var rows = [['f(a), f(b)', fmt(fa, 3) + ', ' + fmt(fb, 3)], ['slope of the chord', fmt(m, 4)], ['points c with f′(c) = slope', cs.length ? cs.map(function (c) { return fmt(c, 3); }).join(',  ') : '<span class="bad">none</span>']];
+  if (cs.length) rows.push(['f′(c)', cs.map(function (c) { return fmt(F.d(c), 3); }).join(',  ')]);
+  if (Math.abs(fb - fa) < 1e-3) rows.push(['Rolle case', '<span class="ok">f(a) = f(b): horizontal tangent</span>']);
+  out(rows, (msg ? msg + '. ' : '') + (fn.get() === 'abs' ? 'The Mean Value Theorem needs f differentiable on (a, b). The corner of |x| at 0 breaks that hypothesis, and for an interval containing 0 there may be no point where the tangent is parallel to the chord.' : 'Green: tangent lines parallel to the red chord (Mean Value Theorem). When f(a) = f(b) the chord is horizontal and these are the horizontal tangents of Rolle\'s theorem.'));
+}
+sa.range(FN.cub.xr[0] + 0.05, FN.cub.xr[1] - 0.05); sb.range(FN.cub.xr[0] + 0.05, FN.cub.xr[1] - 0.05); sa.set(0); sb.set(2); draw();
+})();
+</script>
+</body>
+</html>

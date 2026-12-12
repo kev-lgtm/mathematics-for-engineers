@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sampling a 400 Hz signal: the Nyquist limit and aliasing</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Sampling a 400 Hz signal: the Nyquist limit and aliasing</h1><p>The blue wave is an aircraft's 400 Hz AC signal; the red dots are the samples taken at <span class="v">f<sub>s</sub></span> samples per second. If <span class="v">f<sub>s</sub></span> is less than twice the signal frequency, the samples fit a slower <i>alias</i> wave (orange) and the signal can no longer be recovered.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[0,10],y:[-1.4,1.4],xstep:1,ystep:0.5,ratio:0.45});
+var sf=KAI.slider({label:'signal frequency f',min:50,max:1000,step:10,value:400,digits:0,unit:' Hz',onInput:function(){draw();}}),ss=KAI.slider({label:'sampling rate fₛ',min:200,max:3000,step:50,value:1000,digits:0,unit:' Hz',onInput:function(){draw();}});
+KAI.$('#ctl').append(sf.el,ss.el,KAI.button({label:'Aliased example: fₛ = 500 Hz',onClick:function(){sf.set(400);ss.set(500);draw();}}));P.onResize(draw);
+function draw(){var f=sf.get(),fs=ss.get(),c=KAI.clear(P.content),w=2*Math.PI/1000;
+var m=Math.round(f/fs),fd=f-m*fs,al=Math.abs(fd),aliased=fs<2*f-1e-9;
+if(aliased&&al>1e-9){var a=[];for(var i=0;i<=800;i++){var t=i*10/800;a.push([t,Math.sin(w*fd*t)]);}P.polyline(c,a,{stroke:'var(--orange)','stroke-width':2.4,'stroke-dasharray':'6 4'});}
+var s=[];for(var i=0;i<=1600;i++){var t=i*10/1600;s.push([t,Math.sin(w*f*t)]);}P.polyline(c,s,{stroke:'var(--blue)','stroke-width':2.2});
+var cnt=0;for(var k=0;k*1000/fs<=10;k++){var t=k*1000/fs;if(cnt++<400){P.line(c,[t,0],[t,Math.sin(w*f*t)],{stroke:'var(--verm)','stroke-width':1,'stroke-opacity':0.5});P.dot(c,[t,Math.sin(w*f*t)],4.2,{fill:'var(--verm)'});}}
+out([['signal period',fmt(1000/f,3)+' ms'],['samples per period',fmt(fs/f,2)],['Nyquist: need fₛ &gt;',fmt(2*f,0)+' Hz'],['<b>result</b>',aliased?'<span class="bad">aliased</span>: looks like '+fmt(al,1)+' Hz':'<span class="ok">sampled correctly</span>']],aliased?'fₛ is below 2f, so the samples cannot tell the true wave from a slower one: a '+fmt(f,0)+' Hz signal sampled at '+fmt(fs,0)+' Hz looks like '+fmt(al,1)+' Hz (the alias |f − m·fₛ|). Audio and avionics systems filter out frequencies above fₛ/2 before sampling to prevent this.':'More than two samples per period: the signal can be reconstructed exactly from its samples (Nyquist–Shannon theorem).');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

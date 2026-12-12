@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The limit of a sequence: the ε–tunnel</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The limit of a sequence: the ε–tunnel</h1><p>Choose a sequence and make the tunnel <span class="v">L ± ε</span> narrower. The limit exists when, for every ε, there is an index <span class="v">N</span> after which every term stays inside the tunnel. Hollow dots are outside, filled dots inside.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-1,41],y:[-1.3,2.1],xstep:5,ystep:0.5,ratio:0.5}),cur='alt';
+var SEQ={alt:['1 + (−1)ⁿ/n',function(n){return 1+(n%2?-1:1)/n;},1],inv:['1/n',function(n){return 1/n;},0],rat:['n/(n+1)',function(n){return n/(n+1);},1],sin:['sin(n)/n',function(n){return Math.sin(n)/n;},0],osc:['(−1)ⁿ (diverges)',function(n){return n%2?-1:1;},0]};
+var sg=KAI.seg({legend:'Sequence',value:'alt',options:Object.keys(SEQ).map(function(k){return {value:k,label:SEQ[k][0]};}),onChange:function(k){cur=k;draw();}}),se=KAI.slider({label:'tunnel half-width ε',min:0.02,max:1,step:0.01,value:0.2,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,se.el);P.onResize(draw);
+function draw(){var f=SEQ[cur][1],L=SEQ[cur][2],e=se.get(),c=KAI.clear(P.content),last=0,out_=0;
+for(var m=1;m<=400;m++)if(Math.abs(f(m)-L)>=e-1e-9)last=m;var N=last>=400?null:last+1;
+P.poly(c,[[-1,L-e],[41,L-e],[41,L+e],[-1,L+e]],{fill:'var(--sky-t)',stroke:'none'});P.line(c,[-1,L],[41,L],{stroke:'var(--blue)','stroke-dasharray':'5 4','stroke-width':1.6});
+if(N!==null&&N<=40){P.line(c,[N-0.5,-1.3],[N-0.5,2.1],{stroke:'var(--green)','stroke-dasharray':'4 4','stroke-width':1.6});P.text(c,[N-0.3,1.9],'N = '+N,{fill:'var(--green)'});}
+for(var n=1;n<=40;n++){var a=f(n),ins=Math.abs(a-L)<e-1e-9;if(!ins)out_++;P.dot(c,[n,a],4.5,ins?{fill:'var(--green)'}:{fill:'var(--bg)',stroke:'var(--verm)','stroke-width':1.8});}
+out([['sequence aₙ',SEQ[cur][0]],['candidate limit L',fmt(L,0)],['tunnel',fmt(L-e,2)+' &lt; y &lt; '+fmt(L+e,2)],['<b>index N(ε)</b>',N===null?'none':String(N)],['terms outside (first 40)',String(out_)]],
+N===null?'No index works: the terms keep jumping out of the tunnel however far you go, so L is not a limit (this sequence diverges).':'From n = N on, every term lies in the tunnel. Shrink ε: N grows, but it always exists for a convergent sequence — that is exactly the definition of the limit.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

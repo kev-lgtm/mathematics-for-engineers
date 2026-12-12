@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration by parts as a rectangle</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Integration by parts as a rectangle</h1><p>Along a curve v = φ(u), the area under the curve (∫v du) and the area to its left (∫u dv) together fill the rectangle of area uv. That picture is the formula for integration by parts.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Move u and check that the two coloured areas always add up to u·v.</li>
+    <li>Switch curves: the identity does not depend on the function.</li>
+    <li>Read off ∫u dv = uv − ∫v du from the picture.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var CV = {
+  sq:  { lab: 'v = √u',        v: Math.sqrt, um: 4 },
+  ln:  { lab: 'v = ln(1+u)',   v: function (u) { return Math.log(1 + u); }, um: 4 },
+  sin: { lab: 'v = sin u',     v: Math.sin, um: Math.PI / 2 },
+  pw:  { lab: 'v = u²',        v: function (u) { return u * u; }, um: 2 }
+};
+var P = L.plot(STAGE, { x: [0, 4.2], y: [0, 2], ratio: 0.62, xstep: 1, ystep: 1, xlabel: 'u', ylabel: 'v', w: 600 });
+var cv = L.choice({ label: 'curve v = φ(u)', value: 'ln', options: [['sq', '√u'], ['ln', 'ln(1+u)'], ['sin', 'sin u'], ['pw', 'u²']], onChange: function () { su.range(0.05, CV[cv.get()].um); su.set(CV[cv.get()].um * 0.6); draw(); } });
+var su = L.slider({ label: 'u', min: 0.05, max: 4, step: 0.01, value: 2.4, digits: 2, onInput: function () { draw(); } });
+addc(cv, su);
+function draw() {
+  var c = CV[cv.get()], u0 = su.get(), v0 = c.v(u0), vm = c.v(c.um);
+  var ux = c.um * 1.06, vx = vm * 1.12;
+  P.range([0, ux], [0, vx]); P.clear();
+  var curve = P.fn(c.v, 0, u0, 200);
+  P.area(P.g, curve.concat([[u0, 0]]), { fill: 'var(--fill)' });
+  P.area(P.g, curve.concat([[0, v0]]), { fill: 'var(--fill2)' });
+  P.rect(P.g, 0, 0, u0, v0, { fill: 'none', stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.2 });
+  P.poly(P.g, P.fn(c.v, 0, c.um, 300), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  P.dot(P.top, u0, v0, 6);
+  P.text(P.top, u0 * 0.72, v0 * 0.12, '∫ v du', { fill: 'var(--blue)', 'text-anchor': 'middle', dx: 0, dy: -4 });
+  P.text(P.top, u0 * 0.13, v0 * 0.9, '∫ u dv', { fill: 'var(--orange)', 'text-anchor': 'start' });
+  var A = L.simpson(c.v, 0, u0, 400), B = u0 * v0 - A;
+  out([['u · v  (whole rectangle)', fmt(u0 * v0, 4)], ['<span style="color:var(--blue)">∫₀ᵘ v du</span>  (under the curve)', fmt(A, 4)],
+       ['<span style="color:var(--orange)">∫₀ᵛ u dv</span>  (left of the curve)', fmt(B, 4)], ['sum of the two', fmt(A + B, 4)]],
+      'The two regions fill the rectangle exactly: ∫u dv + ∫v du = uv. Rearranged this is the formula for integration by parts, ∫u dv = uv − ∫v du: one integral is the rectangle minus the other.');
+}
+su.range(0.05, CV.ln.um); su.set(2.4); draw();
+})();
+</script>
+</body>
+</html>

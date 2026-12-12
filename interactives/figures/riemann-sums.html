@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riemann sums: left, right, midpoint, trapezoid</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Riemann sums: left, right, midpoint, trapezoid</h1><p>Split [a, b] into n pieces and add up the areas of the rectangles (or trapezoids). Watch the four sums close in on the integral as n grows.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Start with n = 5 on x² and compare left and right sums with the exact 8/3.</li>
+    <li>Double n repeatedly and note how fast the midpoint and trapezoid errors fall.</li>
+    <li>Try √x: the error of every rule shrinks more slowly because of the steep start.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FN = {
+  sq:  { f: function (x) { return x * x; }, a: 0, b: 2, ex: 8 / 3, yr: [0, 4.4], xr: [-0.1, 2.2], lab: 'x² on [0, 2]' },
+  sin: { f: Math.sin, a: 0, b: Math.PI, ex: 2, yr: [-0.1, 1.2], xr: [-0.15, 3.3], lab: 'sin x on [0, π]' },
+  inv: { f: function (x) { return 1 / x; }, a: 1, b: 4, ex: Math.log(4), yr: [0, 1.15], xr: [0.7, 4.2], lab: '1/x on [1, 4]' },
+  sqrt:{ f: Math.sqrt, a: 0, b: 4, ex: 16 / 3, yr: [0, 2.3], xr: [-0.2, 4.3], lab: '√x on [0, 4]' }
+};
+var P = L.plot(STAGE, { x: [0, 2], y: [0, 4], ratio: 0.58, xstep: 0.5, ystep: 1, xlabel: 'x' });
+var fn = L.choice({ label: 'function', value: 'sq', options: [['sq', 'x²'], ['sin', 'sin x'], ['inv', '1/x'], ['sqrt', '√x']], onChange: function () { draw(); } });
+var md = L.choice({ label: 'sample point', value: 'M', options: [['L', 'left'], ['R', 'right'], ['M', 'midpoint'], ['T', 'trapezoid']], onChange: function () { draw(); } });
+var sn = L.slider({ label: 'number of pieces n', min: 1, max: 100, step: 1, value: 5, digits: 0, onInput: function () { draw(); } });
+addc(fn, md, sn);
+function sums(F, n) {
+  var dx = (F.b - F.a) / n, l = 0, r = 0, m = 0, t = 0;
+  for (var i = 0; i < n; i++) { var x1 = F.a + i * dx, x2 = x1 + dx; l += F.f(x1) * dx; r += F.f(x2) * dx; m += F.f(x1 + dx / 2) * dx; t += (F.f(x1) + F.f(x2)) / 2 * dx; }
+  return { L: l, R: r, M: m, T: t };
+}
+function draw() {
+  var F = FN[fn.get()], n = sn.get(), mth = md.get(), dx = (F.b - F.a) / n;
+  P.range(F.xr, F.yr); P.clear();
+  var thin = n > 40, st = { fill: 'var(--fill)', stroke: thin ? 'none' : 'var(--blue)', 'stroke-width': 0.8 };
+  for (var i = 0; i < n; i++) {
+    var x1 = F.a + i * dx, x2 = x1 + dx;
+    if (mth === 'T') P.area(P.g, [[x1, 0], [x1, F.f(x1)], [x2, F.f(x2)], [x2, 0]], JSON.parse(JSON.stringify(st)));
+    else { var xs = mth === 'L' ? x1 : mth === 'R' ? x2 : (x1 + x2) / 2; P.rect(P.g, x1, 0, x2, F.f(xs), JSON.parse(JSON.stringify(st))); }
+  }
+  P.poly(P.g, P.fn(F.f, F.a, F.b, 400), { stroke: 'var(--verm)', 'stroke-width': 2.8 });
+  var S = sums(F, n), cur = S[mth];
+  var row = function (k, nm) { return [nm + (k === mth ? ' ◀' : ''), fmt(S[k], 5)]; };
+  out([['n', n + '   (Δx = ' + fmt(dx, 4) + ')'], row('L', 'left sum'), row('R', 'right sum'), row('M', 'midpoint sum'), row('T', 'trapezoid sum'),
+       ['exact ∫', fmt(F.ex, 5)], ['error of the chosen sum', fmt(cur - F.ex, 5)]],
+      'Increase n: all four sums close in on the same number, the integral. Left and right sums bracket it for a monotone function; the midpoint and trapezoid sums are much closer, with errors that drop about four times when n is doubled.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

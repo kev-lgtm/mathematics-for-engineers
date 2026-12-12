@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's method: tangents that find roots</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Newton's method: tangents that find roots</h1><p>Replace the curve by its tangent at the current guess, and take the point where the tangent crosses the axis as the next guess.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Start with x² − 2 at x₀ = 2.5 and increase the number of steps.</li>
+    <li>Choose x³ − 2x + 2 and x₀ = 0: the iterates cycle.</li>
+    <li>Choose ∛x: the method moves away from the root at every step.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FS = {
+  a: { lab: 'x² − 2', f: function (x) { return x * x - 2; }, d: function (x) { return 2 * x; }, xr: [-0.5, 3.2], yr: [-3, 8], x0: 2.5, root: Math.SQRT2, note: 'Converges to √2: the number of correct digits roughly doubles at each step.' },
+  b: { lab: 'cos x − x', f: function (x) { return Math.cos(x) - x; }, d: function (x) { return -Math.sin(x) - 1; }, xr: [-1, 3], yr: [-3.2, 1.6], x0: 2.5, root: 0.7390851332151607, note: 'The equation cos x = x has no algebraic solution; Newton\'s method gives 0.7390851… in a few steps.' },
+  c: { lab: 'x³ − 2x + 2', f: function (x) { return x * x * x - 2 * x + 2; }, d: function (x) { return 3 * x * x - 2; }, xr: [-2.6, 2.2], yr: [-6, 8], x0: 0, root: -1.7692923542386314, note: 'From x₀ = 0 the iterates jump 0 → 1 → 0 → 1 … and never reach the root near −1.77. Move x₀ and see how sensitive the method is.' },
+  d: { lab: '∛x', f: Math.cbrt, d: function (x) { return 1 / (3 * Math.pow(Math.cbrt(x), 2)); }, xr: [-4, 4], yr: [-2, 2], x0: 0.5, root: 0, note: 'For ∛x each step doubles the distance from the root 0 (x → −2x): the tangent is too flat and Newton\'s method diverges from every starting point.' }
+};
+var P = L.plot(STAGE, { x: [-0.5, 3.2], y: [-3, 8], ratio: 0.6, xstep: 0.5, ystep: 1 });
+var fn = L.choice({ label: 'equation f(x) = 0', value: 'a', options: [['a', 'x² − 2'], ['b', 'cos x − x'], ['c', 'x³ − 2x + 2'], ['d', '∛x']], onChange: function () { var F = FS[fn.get()]; sx.range(F.xr[0] + 0.05, F.xr[1] - 0.05); sx.set(F.x0); draw(); } });
+var sx = L.slider({ label: 'starting value x₀', min: -0.4, max: 3.1, step: 0.01, value: 2.5, digits: 2, onInput: function () { draw(); } });
+var sn = L.slider({ label: 'number of steps shown', min: 0, max: 8, step: 1, value: 3, digits: 0, onInput: function () { draw(); } });
+addc(fn, sx, sn); P.drag(function (x) { var F = FS[fn.get()]; sx.set(Math.max(F.xr[0] + 0.05, Math.min(F.xr[1] - 0.05, x))); draw(); });
+function draw() {
+  var F = FS[fn.get()], n = sn.get(); P.range(F.xr, F.yr); P.clear();
+  P.poly(P.g, P.fn(F.f, F.xr[0], F.xr[1], 500), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  var xs = [sx.get()], rows = [], stop = '';
+  for (var k = 0; k < n; k++) { var x = xs[k], fx = F.f(x), dx = F.d(x); if (!isFinite(dx) || Math.abs(dx) < 1e-12) { stop = 'horizontal tangent at step ' + k + ': the method breaks down'; break; } var xn = x - fx / dx; xs.push(xn);
+    var a = Math.max(F.yr[0], Math.min(F.yr[1], fx)); P.line(P.g, x, 0, x, fx, { stroke: 'var(--muted)', 'stroke-dasharray': '3 3', 'stroke-width': 1.2 }); P.line(P.g, x, fx, xn, 0, { stroke: 'var(--orange)', 'stroke-width': 2.2 }); }
+  xs.forEach(function (x, k) { P.dot(P.top, x, 0, k === 0 ? 6 : 4.5, { fill: k === 0 ? 'var(--verm)' : 'var(--green)' }); });
+  P.dot(P.top, F.root, 0, 3.5, { fill: 'var(--fg)' });
+  var tb = xs.map(function (x, k) { return ['x<sub>' + k + '</sub>', fmt(x, 8) + '   f = ' + fmt(F.f(x), 4)]; });
+  out(tb.concat([['root (exact / reference)', fmt(F.root, 8)], ['error of the last iterate', fmt(Math.abs(xs[xs.length - 1] - F.root), 3 + 4)]]), (stop ? stop + '. ' : '') + F.note + ' Each orange segment is the tangent at x<sub>k</sub>; where it meets the axis is x<sub>k+1</sub> = x<sub>k</sub> − f(x<sub>k</sub>)/f′(x<sub>k</sub>).');
+}
+draw();
+})();
+</script>
+</body>
+</html>

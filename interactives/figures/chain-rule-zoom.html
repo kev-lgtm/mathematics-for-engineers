@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The chain rule: slopes multiply</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The chain rule: slopes multiply</h1><p>For <span class="v">y = f(u)</span> with <span class="v">u = g(x)</span>, a small change of <span class="v">x</span> changes <span class="v">u</span> by <span class="v">g′(x)</span> times as much, and that change of <span class="v">u</span> changes <span class="v">y</span> by <span class="v">f′(u)</span> times as much: <span class="v">dy/dx = f′(g(x))·g′(x)</span>.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-3,3],y:[-2.5,2.5]}),cur='a';
+var C={a:['sin(x²)',function(x){return x*x;},function(u){return Math.sin(u);},function(x){return 2*x;},function(u){return Math.cos(u);}],b:['e<sup>−x²</sup>',function(x){return -x*x;},function(u){return Math.exp(u);},function(x){return -2*x;},function(u){return Math.exp(u);}],c:['(2x + 1)³ / 10',function(x){return 2*x+1;},function(u){return u*u*u/10;},function(){return 2;},function(u){return 3*u*u/10;}],d:['√(1 + x²)',function(x){return 1+x*x;},function(u){return Math.sqrt(u);},function(x){return 2*x;},function(u){return 0.5/Math.sqrt(u);}]};
+var sg=KAI.seg({legend:'y = f(g(x))',value:'a',options:Object.keys(C).map(function(k){return {value:k,label:C[k][0].replace(/<[^>]+>/g,function(m){return m==='<sup>'?'^':'';})};}),onChange:function(k){cur=k;draw();}});
+var sx=KAI.slider({label:'x',min:-2.5,max:2.5,step:0.05,value:1,digits:2,onInput:function(){draw();}}),sh=KAI.slider({label:'secant step h',min:0.02,max:1,step:0.02,value:0.6,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sx.el,sh.el);P.onResize(draw);
+function draw(){var D=C[cur],y=function(x){return D[2](D[1](x));},c=KAI.clear(P.content),cu=[],runs=[];
+for(var i=-300;i<=300;i++){var x=i/100,v=y(x);if(isFinite(v)&&Math.abs(v)<=2.6)cu.push([x,v]);else{if(cu.length>1)runs.push(cu);cu=[];}}if(cu.length>1)runs.push(cu);runs.forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':2.8});});
+var x0=sx.get(),h=sh.get(),u0=D[1](x0),y0=y(x0),gp=D[3](x0),fp=D[4](u0),m=fp*gp,sec=(y(x0+h)-y0)/h;
+P.line(c,[x0-3,y0-3*m],[x0+3,y0+3*m],{stroke:'var(--green)','stroke-width':2.2});P.line(c,[x0-3,y0-3*sec],[x0+3,y0+3*sec],{stroke:'var(--orange)','stroke-width':1.6,'stroke-dasharray':'5 4'});
+P.dot(c,[x0,y0],6.5,{fill:'var(--green)',stroke:'var(--bg)','stroke-width':2});P.dot(c,[x0+h,y(x0+h)],5,{fill:'var(--orange)'});
+out([['inner: u = g(x)',fmt(u0,4)+',  <span style="color:var(--blue)">g′(x) = '+fmt(gp,4)+'</span>'],['outer: f′(u) at u = g(x)','<span class="verm">'+fmt(fp,4)+'</span>'],['<b>product f′(g(x))·g′(x)</b>','<span class="green">'+fmt(m,5)+'</span>'],['secant slope with step h',fmt(sec,5)],['secant − tangent',fmt(sec-m,5)]],'The green tangent has slope f′(g(x))·g′(x): the outer slope (red) times the inner slope (blue). The orange secant over a step h only approximates it; shrink h and it lies on top of the green tangent. Check: for sin(x²) at x = 1 the slope is cos 1 · 2 = 1.0806.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

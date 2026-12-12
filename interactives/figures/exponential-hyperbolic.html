@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exponential functions and the hyperbolic functions</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Exponential functions and the hyperbolic functions</h1><p><b>aˣ:</b> the slope of the tangent at x = 0 equals <span class="v">ln a</span>, and it is exactly 1 when <span class="v">a = e</span>. <b>Hyperbolic:</b> the point <span class="v">(cosh t, sinh t)</span> runs along the hyperbola <span class="v">x² − y² = 1</span>, just as <span class="v">(cos t, sin t)</span> runs around the circle.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-4,4],y:[-3,5]}),cur='exp';
+var sg=KAI.seg({legend:'Show',value:'exp',options:[{value:'exp',label:'aˣ and its tangent'},{value:'hyp',label:'cosh, sinh'}],onChange:function(k){cur=k;sa.el.style.display=k==='exp'?'':'none';be.style.display=k==='exp'?'':'none';st.el.style.display=k==='hyp'?'':'none';draw();}});
+var sa=KAI.slider({label:'base a',min:0.2,max:4,step:0.01,value:2,digits:2,onInput:function(){draw();}}),st=KAI.slider({label:'parameter t',min:-2,max:2,step:0.05,value:0.8,digits:2,onInput:function(){draw();}}),be=KAI.button({label:'a = e',onClick:function(){sa.set(Math.E);draw();}});
+st.el.style.display='none';KAI.$('#ctl').append(sg.el,sa.el,be,st.el);P.onResize(draw);
+function draw(){var c=KAI.clear(P.content),rows,note;
+if(cur==='exp'){var a=sa.get(),k=Math.log(a),cu=[];for(var i=-400;i<=400;i++){var x=i/100,y=Math.pow(a,x);if(y<=5.5)cu.push([x,y]);}P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':3});
+P.line(c,[-4,1-4*k],[4,1+4*k],{stroke:'var(--verm)','stroke-width':2});P.dot(c,[0,1],6,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+var isE=Math.abs(a-Math.E)<0.006;rows=[['y = aˣ','a = '+fmt(a,2)],['<span class="verm">slope at x = 0</span>','ln a = '+fmt(k,4)],['a = e ≈ 2.71828 ?',isE?'<span class="ok">≈ yes: slope ≈ 1</span>':'no (slope '+(k>1?'above':'below')+' 1)']];note='The exponential aˣ always passes through (0, 1). Its tangent there has slope ln a. The special base e is the one whose tangent at (0, 1) has slope exactly 1; that is why (eˣ)′ = eˣ. Press “a = e” to see the tangent become the line y = x + 1.';}
+else{var t=st.get(),ch=Math.cosh(t),sh=Math.sinh(t),b1=[],b2=[];for(var i=-250;i<=250;i++){var u=i/100;b1.push([Math.cosh(u),Math.sinh(u)]);b2.push([-Math.cosh(u),Math.sinh(u)]);}
+P.polyline(c,b1,{stroke:'var(--blue)','stroke-width':3});P.polyline(c,b2,{stroke:'var(--blue)','stroke-width':1.6,'stroke-opacity':0.45});P.line(c,[-4,-4],[4,4],{stroke:'var(--axis)','stroke-dasharray':'4 4'});P.line(c,[-4,4],[4,-4],{stroke:'var(--axis)','stroke-dasharray':'4 4'});
+P.line(c,[0,0],[ch,sh],{stroke:'var(--ink)','stroke-width':1.6});P.line(c,[ch,0],[ch,sh],{stroke:'var(--blue)','stroke-width':3});P.line(c,[0,sh],[ch,sh],{stroke:'var(--verm)','stroke-width':3});P.dot(c,[ch,sh],6.5,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+rows=[['<span class="verm">cosh t = (eᵗ + e⁻ᵗ)/2</span>',fmt(ch,4)],['<span class="blue">sinh t = (eᵗ − e⁻ᵗ)/2</span>',fmt(sh,4)],['tanh t = sinh t / cosh t',fmt(sh/ch,4)],['cosh² t − sinh² t',fmt(ch*ch-sh*sh,4)]];note='The point (cosh t, sinh t) lies on the right branch of x² − y² = 1 because cosh² t − sinh² t = 1 (compare cos² + sin² = 1 on the circle). The hyperbola has the diagonals y = ±x as asymptotes, so tanh t stays between −1 and 1.';}
+out(rows,note);}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

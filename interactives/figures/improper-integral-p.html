@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Improper integrals: when does the area stay finite?</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Improper integrals: when does the area stay finite?</h1><p>The integral of x^(−p) over [1, ∞) or near 0 is a limit. Move p and the limit point and see which side of p = 1 converges.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Set p = 1 and push t to 10⁴: the integral keeps growing, like ln t.</li>
+    <li>Set p = 2: the integral settles at 1.</li>
+    <li>Switch to the integrand that blows up near 0 and check that the rule is reversed (p < 1 converges).</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var P1 = L.plot(STAGE, { x: [0, 10], y: [0, 3], ratio: 0.4, xstep: 1, ystep: 1, xlabel: 'x', ylabel: 'f(x) = x^(−p)', mb: 24 });
+var P2 = L.plot(STAGE, { x: [0, 4], y: [0, 12], ratio: 0.4, xstep: 1, ystep: 2, xlabel: '', ylabel: 'I', mb: 30 });
+var ty = L.choice({ label: 'type', value: 1, options: [[1, 'infinite interval [1, t]'], [2, 'unbounded integrand [ε, 1]']], onChange: function () { draw(); } });
+var sp = L.slider({ label: 'exponent p', min: 0.2, max: 3, step: 0.05, value: 1, digits: 2, onInput: function () { draw(); } });
+var ss = L.slider({ label: 'limit: log₁₀ t  (or log₁₀(1/ε))', min: 0, max: 4, step: 0.01, value: 1, digits: 2, onInput: function () { draw(); } });
+addc(ty, sp, ss);
+function I1(p, t) { return Math.abs(p - 1) < 1e-9 ? Math.log(t) : (Math.pow(t, 1 - p) - 1) / (1 - p); }
+function I2(p, e) { return Math.abs(p - 1) < 1e-9 ? -Math.log(e) : (1 - Math.pow(e, 1 - p)) / (1 - p); }
+function draw() {
+  var type = ty.get(), p = sp.get(), s = ss.get(), lim, cur, xs, limit;
+  if (type === 1) {
+    var t = Math.pow(10, s); lim = t; cur = I1(p, t); limit = p > 1 ? 1 / (p - 1) : Infinity;
+    P1.range([0, 10], [0, 3]); P1.clear(); var tt = Math.min(t, 10);
+    P1.area(P1.g, [[1, 0]].concat(P1.fn(function (x) { return Math.pow(x, -p); }, 1, tt, 300), [[tt, 0]]), { fill: 'var(--fill)' });
+    P1.poly(P1.g, P1.fn(function (x) { return Math.pow(x, -p); }, 0.05, 10, 400), { stroke: 'var(--blue)', 'stroke-width': 2.6 });
+    P1.line(P1.g, tt, 0, tt, 3, { stroke: 'var(--orange)', 'stroke-width': 2, 'stroke-dasharray': '5 3' });
+    P1.text(P1.top, tt, 2.8, 't = ' + fmt(t, t < 100 ? 1 : 0) + (t > 10 ? ' (off the right edge)' : ''), { fill: 'var(--orange)', dx: -6, 'text-anchor': 'end' });
+  } else {
+    var e = Math.pow(10, -s); lim = e; cur = I2(p, e); limit = p < 1 ? 1 / (1 - p) : Infinity;
+    P1.range([0, 1.2], [0, 12]); P1.clear();
+    P1.area(P1.g, [[e, 0]].concat(P1.fn(function (x) { return Math.pow(x, -p); }, e, 1, 400), [[1, 0]]), { fill: 'var(--fill)' });
+    P1.poly(P1.g, P1.fn(function (x) { return Math.pow(Math.max(x, 1e-6), -p); }, 0.0005, 1.2, 600), { stroke: 'var(--blue)', 'stroke-width': 2.6 });
+    P1.line(P1.g, e, 0, e, 12, { stroke: 'var(--orange)', 'stroke-width': 2, 'stroke-dasharray': '5 3' });
+    P1.text(P1.top, 1.2, 11.2, 'ε = 10^−' + fmt(s, 2), { fill: 'var(--orange)', 'text-anchor': 'end', dx: -6 });
+  }
+  P2.range([0, 4], [0, 12]); P2.clear();
+  var cv = []; for (var i = 0; i <= 200; i++) { var q = 4 * i / 200; cv.push([q, type === 1 ? I1(p, Math.pow(10, q)) : I2(p, Math.pow(10, -q))]); }
+  P2.poly(P2.g, cv.map(function (r) { return [r[0], Math.min(r[1], 11.95)]; }), { stroke: 'var(--verm)', 'stroke-width': 2.6 });
+  if (isFinite(limit) && limit < 12) { P2.line(P2.g, 0, limit, 4, limit, { stroke: 'var(--green)', 'stroke-dasharray': '6 4', 'stroke-width': 1.6 }); P2.text(P2.top, 0.05, limit, 'limit = ' + fmt(limit, 3), { fill: 'var(--green)', dy: -5 }); }
+  P2.dot(P2.top, s, Math.min(cur, 11.9), 5.5);
+  P2.text(P2.top, 4, 0, 'log₁₀ ' + (type === 1 ? 't' : '(1/ε)'), { 'class': 'sm', 'text-anchor': 'end', dy: -4 });
+  var conv = isFinite(limit);
+  out([['p', fmt(p, 2)], [type === 1 ? 't' : 'ε', type === 1 ? fmt(lim, lim < 100 ? 2 : 0) : lim.toExponential(2)], [type === 1 ? '∫₁ᵗ x<sup>−p</sup> dx' : '∫_ε¹ x<sup>−p</sup> dx', fmt(cur, 4)],
+       ['limit as ' + (type === 1 ? 't → ∞' : 'ε → 0⁺'), conv ? fmt(limit, 4) : '∞'], ['verdict', '<span class="' + (conv ? 'ok' : 'bad') + '">' + (conv ? 'converges' : 'diverges') + '</span>']],
+      (type === 1 ? 'Over [1, ∞) the integral of x<sup>−p</sup> converges exactly when <b>p &gt; 1</b> (limit 1/(p−1)); at p = 1 it grows like ln t, slowly but without bound.'
+                  : 'Near 0 the integral of x<sup>−p</sup> converges exactly when <b>p &lt; 1</b> (limit 1/(1−p)); p = 1 gives −ln ε, which is unbounded.') + ' Set p = 1 and compare with p = 1.1.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

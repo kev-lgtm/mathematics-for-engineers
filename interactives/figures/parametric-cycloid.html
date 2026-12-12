@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parametric curves and the cycloid</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --tan:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1240px,100%);
+    height:min(830px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 356px;
+    gap:16px;
+  }
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.62);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d.left{background:var(--left);box-shadow:0 0 9px var(--left)}
+  .d.right{background:var(--right);box-shadow:0 0 9px var(--right)}
+  .d.tan{background:var(--tan);box-shadow:0 0 9px var(--tan)}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  /* ---------- panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:11px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:7px 11px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .mini-wrap{
+    position:relative;height:150px;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    overflow:hidden;flex:none;
+  }
+  .mini-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.65;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:8px 11px;color:#a9b8cd;flex:none;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .t{color:#fcd34d}
+  .readout .note{margin-top:4px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:90px;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:56vh;min-height:330px}
+    .table-wrap{max-height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage"><canvas id="c"></canvas><div class="fname" id="fname"></div><div class="legend"><span><i class="d right"></i>path P(t)</span><span><i class="d left"></i>velocity vector</span><span><i class="d tan"></i>tangent line</span></div></div>
+  <aside class="panel"><header><h1>Parametric curves</h1><p>Slope <span class="hl">dy/dx = y′/x′</span> as the point moves; the cycloid has <span class="hl">cusps</span> where it touches the ground</p></header>
+    <div class="funcs" id="funcs"></div>
+    <div class="row"><button class="btn primary" id="play">❚❚ Pause</button><button class="btn" id="reset">↺ Restart</button></div>
+    <div class="slider-wrap"><label><span>PARAMETER  t</span><span></span></label>
+      <input id="sl" type="range" min="0" max="1" step="0.0005" value="0"></div>
+    <div class="readout">
+      <div>t = <b id="ro-t">—</b></div>
+      <div>(x, y) = <b id="ro-xy">—</b></div>
+      <div>velocity (x′, y′) = <b id="ro-v">—</b></div>
+      <div>slope dy/dx = <b id="ro-m">—</b></div>
+      <div class="note" id="ro-note"></div>
+    </div>
+</aside>
+</div>
+<script>
+(() => {
+'use strict';
+
+const $=id=>document.getElementById(id);
+const canvas=$('c'),ctx=canvas.getContext('2d'),stage=document.querySelector('.stage');
+let W=0,H=0,DPR=1,lastT=performance.now();
+function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);W=Math.max(320,r.width);H=Math.max(300,r.height);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+const fmt=(v,d=4)=>(v===null||v===undefined||isNaN(v))?'\u2014':!isFinite(v)?(v>0?'+\u221e':'\u2212\u221e'):Math.abs(v)<1e-12?'0':String(parseFloat(v.toPrecision(d)));
+function dot(px,py,c,r,open){ctx.save();ctx.shadowColor=c;ctx.shadowBlur=open?0:16;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fillStyle=open?'#0a1020':c;ctx.fill();if(open){ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke();}ctx.restore();}
+function txt(s,x,y,c,al,font){ctx.save();ctx.font=font||'600 11.5px ui-monospace,monospace';ctx.fillStyle=c;ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore();}
+function line(x1,y1,x2,y2,c,w,dash,al){ctx.save();ctx.strokeStyle=c;ctx.lineWidth=w||1;if(dash)ctx.setLineDash(dash);if(al!==undefined)ctx.globalAlpha=al;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
+function ticks(lo,hi,k){const raw=(hi-lo)/k,mag=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/mag,s=(n<1.5?1:n<3?2:n<7?5:10)*mag,o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(10));return o;}
+function mkFuncs(list,pick){list.forEach((f,i)=>{const b=document.createElement('button');b.className='func'+(i?'':' on');b.innerHTML=f.label+'<small>'+f.sub+'</small>';b.onclick=()=>{document.querySelectorAll('.func').forEach(e=>e.classList.remove('on'));b.classList.add('on');pick(i);};$('funcs').appendChild(b);});}
+function loop(update){resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);requestAnimationFrame(function tick(now){const dt=Math.min((now-lastT)/1000,.05);lastT=now;update(dt);requestAnimationFrame(tick);});}
+
+
+const TP=Math.PI;
+const P=[
+ {label:'Cycloid  x = t \u2212 sin t,  y = 1 \u2212 cos t',sub:'rolling wheel, r = 1 (Fig. 1.7)',x:t=>t-Math.sin(t),y:t=>1-Math.cos(t),dx:t=>1-Math.cos(t),dy:t=>Math.sin(t),t0:0,t1:4*TP,view:[-.8,13.4,-.5,2.7],k:.55,dur:14,wheel:true},
+ {label:'Circle  x = cos t,  y = sin t',sub:'velocity \u27c2 radius (Fig. 1.6b)',x:Math.cos,y:Math.sin,dx:t=>-Math.sin(t),dy:Math.cos,t0:0,t1:2*TP,view:[-1.7,1.7,-1.7,1.7],k:.9,dur:9},
+ {label:'Parabola  x = t\u00b2,  y = t',sub:'sideways parabola (Fig. 1.6a)',x:t=>t*t,y:t=>t,dx:t=>2*t,dy:t=>1,t0:-2,t1:2,view:[-.8,4.8,-2.5,2.5],k:.4,dur:8}
+];
+let cfg=P[0],t=0,playing=true;
+const sl=$('sl'),play=$('play'),PL=60,PR=26,PT=40,PB=40;
+let V={s:1,ox:0,oy:0};
+function setView(){const [a,b,c,d]=cfg.view,pw=W-PL-PR,ph=H-PT-PB,s=Math.min(pw/(b-a),ph/(d-c));V={s,ox:PL+(pw-s*(b-a))/2,oy:PT+(ph-s*(d-c))/2};}
+const X=x=>V.ox+(x-cfg.view[0])*V.s,Y=y=>V.oy+(cfg.view[3]-y)*V.s;
+function label(){play.textContent=playing?'\u275a\u275a Pause':'\u25b6 Play';$('fname').innerHTML=cfg.label+' &nbsp;<em>'+cfg.sub+'</em>';}
+function pick(i){cfg=P[i];t=cfg.t0;playing=true;sl.value=0;label();}
+mkFuncs(P,pick);pick(0);
+play.onclick=()=>{if(!playing&&t>=cfg.t1-1e-6)t=cfg.t0;playing=!playing;label();};
+$('reset').onclick=()=>{t=cfg.t0;playing=true;label();};
+sl.oninput=()=>{playing=false;t=cfg.t0+parseFloat(sl.value)*(cfg.t1-cfg.t0);label();};
+function path(a,b,c,w,al,glow){ctx.save();ctx.beginPath();const n=700;for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;const px=X(cfg.x(u)),py=Y(cfg.y(u));i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=w;if(glow){ctx.shadowColor=c;ctx.shadowBlur=glow;}ctx.stroke();ctx.restore();}
+function arrow(x1,y1,x2,y2,c){line(x1,y1,x2,y2,c,2.4);const g=Math.atan2(y2-y1,x2-x1);ctx.save();ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-9*Math.cos(g-.4),y2-9*Math.sin(g-.4));ctx.lineTo(x2-9*Math.cos(g+.4),y2-9*Math.sin(g+.4));ctx.fill();ctx.restore();}
+function draw(){
+  ctx.clearRect(0,0,W,H);setView();const [xa,xb,ya,yb]=cfg.view;
+  for(const g of ticks(xa,xb,10))line(X(g),Y(yb),X(g),Y(ya),'rgba(148,163,184,.08)');
+  for(const g of ticks(ya,yb,6))line(X(xa),Y(g),X(xb),Y(g),'rgba(148,163,184,.08)');
+  line(X(xa),Y(0),X(xb),Y(0),'rgba(148,163,184,.5)',1.6);
+  if(xa<0&&xb>0&&!cfg.wheel)line(X(0),Y(ya),X(0),Y(yb),'rgba(148,163,184,.5)',1.6);
+  path(cfg.t0,cfg.t1,'#fb7185',1.5,.22,0);path(cfg.t0,t,'#fb7185',3,.95,12);
+  const px=X(cfg.x(t)),py=Y(cfg.y(t)),vx=cfg.dx(t),vy=cfg.dy(t);
+  if(cfg.wheel){const cx=X(t),cy=Y(1),R=V.s;
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle='rgba(56,189,248,.06)';ctx.fill();ctx.strokeStyle='rgba(147,197,253,.7)';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    line(cx,cy,px,py,'rgba(147,197,253,.7)',1.6);dot(cx,cy,'#93c5fd',3.5);
+    dot(cx,Y(2),'#fbbf24',3.5,true);}
+  // tangent line (dashed): vertical when dx = 0
+  const big=Math.max(W,H);
+  if(Math.abs(vx)<1e-6*Math.max(1,Math.abs(vy))){ if(Math.abs(vy)>1e-6)line(px,py-big,px,py+big,'#fbbf24',2,[7,5],.85); }
+  else {const m=vy/vx,sx=big/Math.sqrt(1+m*m);line(px-sx,py+m*sx,px+sx,py-m*sx,'#fbbf24',2,[7,5],.85);}
+  arrow(px,py,px+vx*cfg.k*V.s,py-vy*cfg.k*V.s,'#38bdf8');
+  dot(px,py,'#fb7185',7.5);
+  txt('v = (x\u2032, y\u2032)',px+vx*cfg.k*V.s+8,py-vy*cfg.k*V.s-10,'#7dd3fc');
+}
+function readout(){
+  const x=cfg.x(t),y=cfg.y(t),vx=cfg.dx(t),vy=cfg.dy(t),vert=Math.abs(vx)<1e-3*Math.max(1,Math.abs(vy));
+  $('ro-t').textContent=fmt(t,4)+'  ('+fmt(t/TP,3)+'\u03c0)';$('ro-xy').textContent='('+fmt(x,4)+', '+fmt(y,4)+')';
+  $('ro-v').textContent='('+fmt(vx,3)+', '+fmt(vy,3)+')';
+  const cusp=cfg.wheel&&Math.abs(vx)<1e-2&&Math.abs(vy)<1e-2;
+  $('ro-m').textContent=cusp?'\u00b1\u221e':vert?'vertical':fmt(vy/vx,5);
+  $('ro-note').textContent=cusp?'Cusp: P touches the ground, both x\u2032 and y\u2032 \u2192 0. The slope cot(t/2) tends to +\u221e on one side and \u2212\u221e on the other.':
+   vert?'x\u2032 = 0 but y\u2032 \u2260 0: the tangent is vertical (the vertex of the parabola).':
+   cfg.wheel?'dy/dx = (y\u2032)/(x\u2032) = sin t / (1 \u2212 cos t) = cot(t/2). The tangent always points at the top of the wheel.':
+   cfg===P[1]?'The velocity (\u2212sin t, cos t) is tangent to the circle, with slope \u2212cot t; it is perpendicular to the radius.':
+   'dy/dx = y\u2032/x\u2032 = 1/(2t). The velocity vector is tangent to the path at every instant.';
+}
+loop(dt=>{if(playing){t+=dt*(cfg.t1-cfg.t0)/cfg.dur;if(t>=cfg.t1){t=cfg.t1;playing=false;label();}sl.value=(t-cfg.t0)/(cfg.t1-cfg.t0);}draw();readout();});
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving and bending graphs: y = a·f(b(x − h)) + k</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Moving and bending graphs: y = a·f(b(x − h)) + k</h1><p>Choose a basic function (dashed grey) and set the four numbers. <span class="v">h</span> and <span class="v">k</span> slide the graph; <span class="v">a</span> stretches it vertically and <span class="v">b</span> horizontally; a negative sign reflects it.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-7,7],y:[-5,5]}),cur='sqrt';
+var F={sqrt:['√x',function(x){return x>=0?Math.sqrt(x):NaN;}],sq:['x²',function(x){return x*x;}],abs:['|x|',function(x){return Math.abs(x);}],sin:['sin x',function(x){return Math.sin(x);}],inv:['1/x',function(x){return Math.abs(x)<1e-9?NaN:1/x;}],exp:['eˣ',function(x){return Math.exp(x);}]};
+var sg=KAI.seg({legend:'Basic function f',value:'sqrt',options:Object.keys(F).map(function(k){return {value:k,label:F[k][0]};}),onChange:function(k){cur=k;draw();}});
+function S_(l,mn,mx,v){return KAI.slider({label:l,min:mn,max:mx,step:0.25,value:v,digits:2,onInput:function(){draw();}});}
+var sa=S_('a (vertical stretch)',-3,3,2),sb=S_('b (horizontal squeeze)',-3,3,1),sh=S_('h (shift right)',-4,4,-1),sk=S_('k (shift up)',-4,4,-1);
+KAI.$('#ctl').append(sg.el,sa.el,sb.el,sh.el,sk.el,KAI.button({label:'Reset to 2√(x+1) − 1',onClick:function(){cur='sqrt';sa.set(2);sb.set(1);sh.set(-1);sk.set(-1);draw();}}));P.onResize(draw);
+function runs(g){var rs=[],cu=[];for(var i=-700;i<=700;i++){var x=i/100,y=g(x);if(isFinite(y)&&Math.abs(y)<30)cu.push([x,y]);else{if(cu.length>1)rs.push(cu);cu=[];}}if(cu.length>1)rs.push(cu);return rs;}
+function draw(){var f=F[cur][1],a=sa.get(),b=sb.get(),h_=sh.get(),k=sk.get(),c=KAI.clear(P.content);
+runs(f).forEach(function(r){P.polyline(c,r,{stroke:'var(--axis)','stroke-width':2,'stroke-dasharray':'6 4'});});
+runs(function(x){return a*f(b*(x-h_))+k;}).forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':3});});
+var y0=a*f(0)+k;if(isFinite(y0)&&b!==0){P.dot(c,[h_,y0],6,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});P.text(c,[h_+0.2,y0+0.4],'image of (0, f(0))',{fill:'var(--orange)'});}
+var nm_=F[cur][0],arg=(b===1?'':fmt(b,2)+'·')+'(x '+(h_<0?'+ '+fmt(-h_,2):'− '+fmt(h_,2))+')';
+out([['<b>y =</b>',fmt(a,2)+'·'+nm_.replace(/x/g,'['+arg+']')+' '+(k<0?'− '+fmt(-k,2):'+ '+fmt(k,2))],['shift','right '+fmt(h_,2)+', up '+fmt(k,2)],['vertical factor',(a<0?'reflection in the x-axis, ':'')+'×'+fmt(Math.abs(a),2)],['horizontal factor',b===0?'degenerate (b = 0)':(b<0?'reflection in the y-axis, ':'')+'×'+fmt(1/Math.abs(b),2)]],'Order matters: first scale x by b about the origin, then shift by h; first stretch y by a, then shift by k. The orange dot follows the image of the base point (0, f(0)).');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

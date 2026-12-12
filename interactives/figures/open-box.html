@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimization: the open box</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Optimization: the open box</h1><p>Cut a square of side x from each corner of a square sheet and fold up the sides. The volume V(x) = x(L − 2x)² has one maximum.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Drag x and watch the base shrink while the height grows.</li>
+    <li>Find the cut where the tangent to V is horizontal: x = L/6.</li>
+    <li>Change L and check that the best cut scales with it.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var PS = L.plot(STAGE, { x: [-1, 31], y: [-1, 31], ratio: 1, w: 380, ml: 30, mb: 22, xstep: 5, ystep: 5 }); PS.svg.style.maxWidth = '360px'; PS.svg.style.alignSelf = 'center';
+var PV = L.plot(STAGE, { x: [0, 15], y: [0, 2200], ratio: 0.5, xstep: 5, ystep: 500, xlabel: 'x (cm)', ylabel: 'V (cm³)', ml: 46 });
+var sx = L.slider({ label: 'cut size x (cm)', min: 0, max: 15, step: 0.05, value: 3, digits: 2, onInput: function () { draw(); } });
+var sl = L.slider({ label: 'side of the sheet L (cm)', min: 20, max: 40, step: 1, value: 30, digits: 0, onInput: function () { sx.range(0, sl.get() / 2); if (sx.get() > sl.get() / 2) sx.set(sl.get() / 2); draw(); } });
+addc(sx, sl); PV.drag(function (x) { sx.set(Math.max(0, Math.min(sl.get() / 2, x))); draw(); });
+function draw() {
+  var Ls = sl.get(), x = sx.get(), V = function (t) { return t * Math.pow(Ls - 2 * t, 2); }, Vp = function (t) { return (Ls - 2 * t) * (Ls - 6 * t); }, xo = Ls / 6, Vm = V(xo);
+  PS.range([-Ls * 0.03, Ls * 1.03], [-Ls * 0.03, Ls * 1.03]); PS.clear();
+  PS.rect(PS.g, 0, 0, Ls, Ls, { fill: 'var(--fill)', stroke: 'var(--blue)', 'stroke-width': 2 });
+  PS.rect(PS.g, x, x, Ls - x, Ls - x, { fill: 'var(--fill2)', stroke: 'none', 'fill-opacity': 0.7 });
+  [[0, 0], [Ls - x, 0], [0, Ls - x], [Ls - x, Ls - x]].forEach(function (c) { PS.rect(PS.g, c[0], c[1], c[0] + x, c[1] + x, { fill: 'var(--verm)', 'fill-opacity': 0.45, stroke: 'var(--verm)', 'stroke-width': 1.5 }); });
+  [x, Ls - x].forEach(function (t) { PS.line(PS.g, t, 0, t, Ls, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4' }); PS.line(PS.g, 0, t, Ls, t, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4' }); });
+  PS.text(PS.top, Ls / 2, Ls / 2, 'base ' + fmt(Ls - 2 * x, 1) + ' × ' + fmt(Ls - 2 * x, 1), { 'text-anchor': 'middle', dy: 4 });
+  PV.range([0, Ls / 2], [0, Math.ceil(Vm * 1.1 / 500) * 500]); PV.clear();
+  PV.poly(PV.g, PV.fn(V, 0, Ls / 2, 300), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  PV.line(PV.g, xo, 0, xo, Vm, { stroke: 'var(--green)', 'stroke-dasharray': '5 4', 'stroke-width': 1.5 }); PV.dot(PV.top, xo, Vm, 5, { fill: 'var(--green)' });
+  var d = (Ls / 2) / 7; PV.line(PV.g, x - d, V(x) - Vp(x) * d, x + d, V(x) + Vp(x) * d, { stroke: 'var(--orange)', 'stroke-width': 2.2 }); PV.dot(PV.top, x, V(x), 6);
+  out([['cut x', fmt(x, 2) + ' cm'], ['box', fmt(Ls - 2 * x, 2) + ' × ' + fmt(Ls - 2 * x, 2) + ' × ' + fmt(x, 2) + ' cm'], ['V(x) = x(L − 2x)²', fmt(V(x), 1) + ' cm³'], ['V′(x) = (L − 2x)(L − 6x)', fmt(Vp(x), 1) + (Vp(x) > 0.05 ? '  (V rising)' : Vp(x) < -0.05 ? '  (V falling)' : '  (flat)')],
+       ['best cut  x = L/6', fmt(xo, 3) + ' cm'], ['largest volume  2L³/27', fmt(Vm, 1) + ' cm³']],
+      'A small cut gives a shallow box, a large cut a tiny base. The tangent (orange) is flat exactly at the maximum x = L/6 (green). For L = 30 cm: x = 5 cm and V = 2000 cm³.');
+}
+sx.range(0, 15); draw();
+})();
+</script>
+</body>
+</html>

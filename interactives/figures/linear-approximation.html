@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linear approximation — dy versus Δy</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --tan:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1240px,100%);
+    height:min(830px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 356px;
+    gap:16px;
+  }
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.62);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d.left{background:var(--left);box-shadow:0 0 9px var(--left)}
+  .d.right{background:var(--right);box-shadow:0 0 9px var(--right)}
+  .d.tan{background:var(--tan);box-shadow:0 0 9px var(--tan)}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  /* ---------- panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:11px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:7px 11px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .mini-wrap{
+    position:relative;height:150px;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    overflow:hidden;flex:none;
+  }
+  .mini-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.65;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:8px 11px;color:#a9b8cd;flex:none;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .t{color:#fcd34d}
+  .readout .note{margin-top:4px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:90px;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:56vh;min-height:330px}
+    .table-wrap{max-height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage"><canvas id="c"></canvas><div class="fname" id="fname"></div><div class="legend"><span><i class="d tan"></i>dy (tangent)</span><span><i class="d left"></i>Δy (curve)</span><span><i class="d right"></i>error</span></div></div>
+  <aside class="panel"><header><h1>Linear approximation</h1><p>Slide <span class="hl">Δx</span>: the tangent estimate dy tracks the true change Δy</p></header>
+    <div class="funcs" id="funcs"></div>
+    <div class="row"><button class="btn primary" id="play">▶ Shrink Δx</button><button class="btn" id="reset">↺ Restart</button></div>
+    <div class="slider-wrap"><label><span>Δx  (drag, or press Shrink)</span><span></span></label>
+      <input id="sl" type="range" min="-1" max="1" step="0.002" value="1"></div>
+    <div class="readout">
+      <div>Δx = dx = <b id="ro-dx">—</b></div>
+      <div><span class="t">dy</span> = f ′(a)dx = <b id="ro-dy">—</b> &nbsp; <span class="l">Δy</span> = <b id="ro-Dy">—</b></div>
+      <div><span class="r">error</span> = Δy − dy = <b id="ro-er">—</b> &nbsp; error/Δx² = <b id="ro-ra">—</b></div>
+      <div>f(a)+dy = <b id="ro-est">—</b> &nbsp; exact = <b id="ro-ex">—</b></div>
+      <div>relative error of the estimate: <b id="ro-rel">—</b></div>
+      <div class="note" id="ro-note"></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Δx</th><th>Δy</th><th>dy</th><th>error</th><th>err/Δx²</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</aside>
+</div>
+<script>
+(() => {
+'use strict';
+
+const $=id=>document.getElementById(id);
+const canvas=$('c'),ctx=canvas.getContext('2d'),stage=document.querySelector('.stage');
+let W=0,H=0,DPR=1,lastT=performance.now();
+function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);W=Math.max(320,r.width);H=Math.max(300,r.height);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+const fmt=(v,d=4)=>(v===null||v===undefined||isNaN(v))?'\u2014':!isFinite(v)?(v>0?'+\u221e':'\u2212\u221e'):Math.abs(v)<1e-12?'0':String(parseFloat(v.toPrecision(d)));
+function dot(px,py,c,r,open){ctx.save();ctx.shadowColor=c;ctx.shadowBlur=open?0:16;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fillStyle=open?'#0a1020':c;ctx.fill();if(open){ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke();}ctx.restore();}
+function txt(s,x,y,c,al,font){ctx.save();ctx.font=font||'600 11.5px ui-monospace,monospace';ctx.fillStyle=c;ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore();}
+function line(x1,y1,x2,y2,c,w,dash,al){ctx.save();ctx.strokeStyle=c;ctx.lineWidth=w||1;if(dash)ctx.setLineDash(dash);if(al!==undefined)ctx.globalAlpha=al;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
+function ticks(lo,hi,k){const raw=(hi-lo)/k,mag=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/mag,s=(n<1.5?1:n<3?2:n<7?5:10)*mag,o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(10));return o;}
+function mkFuncs(list,pick){list.forEach((f,i)=>{const b=document.createElement('button');b.className='func'+(i?'':' on');b.innerHTML=f.label+'<small>'+f.sub+'</small>';b.onclick=()=>{document.querySelectorAll('.func').forEach(e=>e.classList.remove('on'));b.classList.add('on');pick(i);};$('funcs').appendChild(b);});}
+function loop(update){resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);requestAnimationFrame(function tick(now){const dt=Math.min((now-lastT)/1000,.05);lastT=now;update(dt);requestAnimationFrame(tick);});}
+
+
+const F=[
+ {label:'f(x) = x\u00b2 + 1',sub:'a = 1.5 \u00b7 \u0394x = 1  (Fig. 1.9)',f:x=>x*x+1,df:x=>2*x,a:1.5,D:1,dx0:1,xr:[0,3.6],yr:[0,10.5]},
+ {label:'f(x) = \u221ax',sub:'a = 25 \u00b7 estimating \u221a26',f:Math.sqrt,df:x=>.5/Math.sqrt(x),a:25,D:9,dx0:1,xr:[14,36],yr:[3.4,6.6]},
+ {label:'f(\u03b8) = sin \u03b8',sub:'a = 0 \u00b7 small-angle approximation',f:Math.sin,df:Math.cos,a:0,D:1.2,dx0:.5,xr:[-1.7,1.7],yr:[-1.5,1.5]}
+];
+let cfg=F[0],dx=cfg.dx0,anim=false,n=0;
+const sl=$('sl'),play=$('play'),PAD={l:56,r:30,t:40,b:40};
+const pw=()=>Math.max(10,W-PAD.l-PAD.r),ph=()=>Math.max(10,H-PAD.t-PAD.b);
+const X=x=>PAD.l+(x-cfg.xr[0])/(cfg.xr[1]-cfg.xr[0])*pw();
+const Y=y=>PAD.t+ph()-(y-cfg.yr[0])/(cfg.yr[1]-cfg.yr[0])*ph();
+function label(){play.textContent=anim?'\u275a\u275a Pause':'\u25b6 Shrink \u0394x';$('fname').innerHTML=cfg.label+' &nbsp;<em>'+cfg.sub+'</em>';}
+function table(){let h='';for(let i=0;i<=6;i++){const d=cfg.dx0/Math.pow(2,i),dy=cfg.df(cfg.a)*d,Dy=cfg.f(cfg.a+d)-cfg.f(cfg.a),e=Dy-dy;h+='<tr><td>'+fmt(d,3)+'</td><td>'+fmt(Dy,4)+'</td><td>'+fmt(dy,4)+'</td><td class="r">'+fmt(e,3)+'</td><td>'+fmt(e/(d*d),3)+'</td></tr>';}$('tbody').innerHTML=h;}
+function pick(i){cfg=F[i];dx=cfg.dx0;anim=false;sl.min=-cfg.D;sl.max=cfg.D;sl.step=cfg.D/500;sl.value=dx;table();label();}
+mkFuncs(F,pick);pick(0);
+play.onclick=()=>{if(anim)anim=false;else{anim=true;n=0;}label();};
+$('reset').onclick=()=>{dx=cfg.dx0;sl.value=dx;anim=false;label();};
+sl.oninput=()=>{dx=parseFloat(sl.value);anim=false;label();};
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const [x0,x1]=cfg.xr,[y0,y1]=cfg.yr,a=cfg.a,fa=cfg.f(a),da=cfg.df(a),xq=a+dx,yq=cfg.f(xq),yt=fa+da*dx;
+  for(const t of ticks(x0,x1,8)){line(X(t),PAD.t,X(t),PAD.t+ph(),'rgba(148,163,184,.09)');txt(fmt(t),X(t),PAD.t+ph()+14,'rgba(148,163,184,.6)','center','10.5px ui-monospace,monospace');}
+  for(const t of ticks(y0,y1,6)){line(PAD.l,Y(t),PAD.l+pw(),Y(t),'rgba(148,163,184,.09)');txt(fmt(t),PAD.l-8,Y(t),'rgba(148,163,184,.6)','right','10.5px ui-monospace,monospace');}
+  if(y0<=0&&y1>=0)line(PAD.l,Y(0),PAD.l+pw(),Y(0),'rgba(148,163,184,.42)',1.2);
+  if(x0<=0&&x1>=0)line(X(0),PAD.t,X(0),PAD.t+ph(),'rgba(148,163,184,.42)',1.2);
+  ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,pw(),ph());ctx.clip();
+  line(X(x0),Y(fa+da*(x0-a)),X(x1),Y(fa+da*(x1-a)),'#fbbf24',2,[7,5],.9);        // tangent
+  ctx.beginPath();for(let i=0;i<=500;i++){const x=x0+(x1-x0)*i/500,px=X(x),py=Y(cfg.f(x));i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.strokeStyle='#93c5fd';ctx.lineWidth=2.6;ctx.shadowColor='#60a5fa';ctx.shadowBlur=10;ctx.stroke();ctx.restore();
+  const px=X(xq),py0=Y(fa),pT=Y(yt),pQ=Y(yq);
+  line(X(a),py0,px,py0,'#fbbf24',1.2,[4,4],.7);                                       // dx
+  line(px,py0,px,pT,'#fbbf24',5,null,.95);                                            // dy
+  line(px,pT,px,pQ,'#fb7185',5,null,.95);                                             // error
+  line(px+11,py0,px+11,pQ,'#38bdf8',2.6,null,.95);                                    // \u0394y
+  line(px+7,py0,px+15,py0,'#38bdf8',1.5);line(px+7,pQ,px+15,pQ,'#38bdf8',1.5);
+  dot(X(a),py0,'#fbbf24',7);dot(px,pT,'#fbbf24',6,true);dot(px,pQ,'#38bdf8',6.5);
+  txt('P',X(a)-12,py0-8,'#fbbf24','right');txt('Q',px+(dx>=0?-14:22),pQ-(dx>=0?9:-9),'#7dd3fc');
+  const mid=(a,b)=>(a+b)/2;
+  txt('dx = \u0394x',mid(X(a),px),py0+(dx>=0?14:14),'#fcd34d','center');
+  if(Math.abs(pT-py0)>16)txt('dy',px-9,mid(py0,pT),'#fcd34d','right');
+  if(Math.abs(pQ-py0)>16)txt('\u0394y',px+22,mid(py0,pQ),'#7dd3fc','left');
+  if(Math.abs(pQ-pT)>14)txt('error',px-9,mid(pT,pQ),'#fda4af','right');
+}
+function readout(){
+  const a=cfg.a,fa=cfg.f(a),dy=cfg.df(a)*dx,Dy=cfg.f(a+dx)-fa,e=Dy-dy;
+  $('ro-dx').textContent=fmt(dx,4);$('ro-dy').textContent=fmt(dy,5);$('ro-Dy').textContent=fmt(Dy,5);
+  $('ro-er').textContent=fmt(e,3);$('ro-ra').textContent=Math.abs(dx)<1e-9?'\u2014':fmt(e/(dx*dx),4);
+  $('ro-est').textContent=fmt(fa+dy,6);$('ro-ex').textContent=fmt(fa+Dy,6);
+  $('ro-rel').textContent=fmt(100*Math.abs(e)/Math.abs(fa+Dy),3)+' %';
+  $('ro-note').textContent=Math.abs(dx)<1e-9?'\u0394x = 0: the tangent and the curve coincide.':
+    (e<0?'The tangent lies above the curve here, so the estimate is slightly too large. ':'The tangent lies below the curve here, so the estimate is slightly too small. ')+
+    'Halve \u0394x and the error drops about four times: error \u2248 \u00bd f\u2033(a)(\u0394x)\u00b2.';
+}
+loop(dt=>{if(anim){n+=dt/.55;if(n>=12){n=12;anim=false;label();}dx=cfg.D*Math.pow(.5,n);sl.value=dx;}draw();readout();});
+
+})();
+</script>
+</body>
+</html>

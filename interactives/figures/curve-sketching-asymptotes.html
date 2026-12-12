@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve sketching: asymptotes and holes</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Curve sketching: asymptotes and holes</h1><p>Trace a point along the graph and watch its distance to the asymptote. Vertical asymptotes are where the function blows up; a hole is a removable discontinuity.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>For x²/(x−1) zoom out: the curve follows the line y = x + 1.</li>
+    <li>Choose (x² − 1)/(x − 1): no asymptote, only a hole at (1, 2).</li>
+    <li>Compare the horizontal asymptotes of 2x²/(x²+1) and 1/(x²−1).</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FS = {
+  a: { lab: 'x² / (x − 1)', f: function (x) { return x * x / (x - 1); }, vert: [1], asym: function (x) { return x + 1; }, al: 'y = x + 1 (slant)', diff: '1/(x − 1)', yr: [[-6, 8], [-14, 16]], pts: [[0, 0, 'local max'], [2, 4, 'local min']] },
+  b: { lab: '(x² − 1) / (x − 1)', f: function (x) { return (x * x - 1) / (x - 1); }, vert: [], asym: function (x) { return x + 1; }, al: 'same line y = x + 1', diff: 'f(x) − (x + 1) = 0', yr: [[-3, 5], [-11, 13]], hole: [1, 2], pts: [] },
+  c: { lab: '2x² / (x² + 1)', f: function (x) { return 2 * x * x / (x * x + 1); }, vert: [], asym: function () { return 2; }, al: 'y = 2 (horizontal)', diff: '−2/(x² + 1)', yr: [[-0.5, 2.6], [-0.5, 2.6]], pts: [[0, 0, 'local min']] },
+  d: { lab: '1 / (x² − 1)', f: function (x) { return 1 / (x * x - 1); }, vert: [-1, 1], asym: function () { return 0; }, al: 'y = 0 (horizontal)', diff: '1/(x² − 1)', yr: [[-3, 3], [-3, 3]], pts: [[0, -1, 'local max']] }
+};
+var P = L.plot(STAGE, { x: [-4, 4], y: [-6, 8], ratio: 0.6, xstep: 1, ystep: 1 });
+var fn = L.choice({ label: 'function', value: 'a', options: [['a', 'x²/(x−1)'], ['b', '(x²−1)/(x−1)'], ['c', '2x²/(x²+1)'], ['d', '1/(x²−1)']], onChange: function () { draw(); } });
+var vw = L.choice({ label: 'window', value: 4, options: [[4, 'close up'], [12, 'zoomed out']], onChange: function () { sx.range(-vw.get() + 0.2, vw.get() - 0.2); draw(); } });
+var sx = L.slider({ label: 'trace point x', min: -3.8, max: 3.8, step: 0.01, value: 2.6, digits: 2, onInput: function () { draw(); } });
+var as = L.check({ label: 'show asymptotes', value: true, onChange: function () { draw(); } });
+addc(fn, vw, sx, as);
+function draw() {
+  var F = FS[fn.get()], w = vw.get(), x = sx.get(), yr = F.yr[w === 4 ? 0 : 1]; P.range([-w, w], yr); P.clear();
+  if (as.get()) { F.vert.forEach(function (v) { P.line(P.g, v, yr[0], v, yr[1], { stroke: 'var(--verm)', 'stroke-width': 1.8, 'stroke-dasharray': '7 4' }); }); P.line(P.g, -w, F.asym(-w), w, F.asym(w), { stroke: 'var(--green)', 'stroke-width': 1.8, 'stroke-dasharray': '7 4' }); }
+  P.poly(P.g, P.fn(F.f, -w, w, 1200), { stroke: 'var(--blue)', 'stroke-width': 2.8, brk: true });
+  if (F.hole) P.dot(P.top, F.hole[0], F.hole[1], 5.5, { fill: 'var(--bg)', stroke: 'var(--blue)', 'stroke-width': 2.2 });
+  F.pts.forEach(function (p) { if (Math.abs(p[0]) < w) P.dot(P.top, p[0], p[1], 5, { fill: 'var(--pink)' }); });
+  var fx = F.f(x), ok = isFinite(fx); if (ok) P.dot(P.top, x, fx, 6);
+  var rows = [['f', F.lab], ['x', fmt(x, 3)], ['f(x)', ok ? fmt(fx, 4) : 'undefined']];
+  if (as.get() && ok) { rows.push(['asymptote', F.al]); rows.push(['asymptote value at x', fmt(F.asym(x), 4)]); rows.push(['f(x) − asymptote', '<span class="' + (Math.abs(fx - F.asym(x)) < 0.3 ? 'ok' : '') + '">' + fmt(fx - F.asym(x), 4) + '</span>  = ' + F.diff]); }
+  if (F.vert.length) rows.push(['vertical asymptote(s)', F.vert.map(function (v) { return 'x = ' + v; }).join(', ')]);
+  out(rows, fn.get() === 'b' ? 'This function equals x + 1 everywhere except at x = 1, where it is undefined: a removable discontinuity (hole) and no vertical asymptote.' : 'Trace a point far out to the left or right: the distance to the green line shrinks towards 0, which is what an asymptote means. Red dashed lines are vertical asymptotes where the function blows up. Pink dots mark local extrema.');
+}
+sx.range(-3.8, 3.8); draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taylor polynomials: more terms, wider match</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Taylor polynomials: more terms, wider match</h1><p>The polynomial T<sub>n</sub> (red) agrees with f (blue) near 0, and the match extends further as the degree n grows. For some functions it stops at a finite radius of convergence.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Raise n for sin x and watch the interval of agreement grow.</li>
+    <li>Choose ln(1 + x) and move x beyond 1: more terms make the error larger, not smaller.</li>
+    <li>Compare T_n(x) and f(x) in the readout for a fixed x as n increases.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+function fact(k) { var r = 1; for (var i = 2; i <= k; i++) r *= i; return r; }
+var FS = {
+  sin: { f: Math.sin, c: function (k) { return k % 2 ? (((k - 1) / 2) % 2 ? -1 : 1) / fact(k) : 0; }, R: Infinity, xr: [-7, 7], yr: [-3, 3], x0: 2, lab: 'sin x' },
+  cos: { f: Math.cos, c: function (k) { return k % 2 ? 0 : ((k / 2) % 2 ? -1 : 1) / fact(k); }, R: Infinity, xr: [-7, 7], yr: [-3, 3], x0: 2, lab: 'cos x' },
+  exp: { f: Math.exp, c: function (k) { return 1 / fact(k); }, R: Infinity, xr: [-4, 3], yr: [-2, 14], x0: 1.5, lab: 'eˣ' },
+  ln:  { f: function (x) { return Math.log(1 + x); }, c: function (k) { return k === 0 ? 0 : (k % 2 ? 1 : -1) / k; }, R: 1, xr: [-0.95, 3], yr: [-3, 2.5], x0: 0.5, lab: 'ln(1 + x)' },
+  geo: { f: function (x) { return 1 / (1 - x); }, c: function () { return 1; }, R: 1, xr: [-1.9, 1.9], yr: [-4, 6], x0: 0.5, lab: '1/(1 − x)' }
+};
+var P = L.plot(STAGE, { x: [-7, 7], y: [-3, 3], ratio: 0.58, xstep: 1, ystep: 1 });
+var fn = L.choice({ label: 'function f (centre 0)', value: 'sin', options: [['sin', 'sin x'], ['cos', 'cos x'], ['exp', 'eˣ'], ['ln', 'ln(1+x)'], ['geo', '1/(1−x)']], onChange: function () { var F = FS[fn.get()]; sx.range(F.xr[0] * 0.98, F.xr[1] * 0.98); sx.set(F.x0); draw(); } });
+var sn = L.slider({ label: 'degree n', min: 0, max: 25, step: 1, value: 3, digits: 0, onInput: function () { draw(); } });
+var sx = L.slider({ label: 'point x', min: -6.9, max: 6.9, step: 0.01, value: 2, digits: 2, onInput: function () { draw(); } });
+var pv = L.check({ label: 'show T<sub>n−1</sub> (previous degree) in grey', value: false, onChange: function () { draw(); } });
+addc(fn, sn, sx, pv);
+function T(F, n, x) { var t = 0, p = 1; for (var k = 0; k <= n; k++) { t += F.c(k) * p; p *= x; } return t; }
+function draw() {
+  var F = FS[fn.get()], n = sn.get(), x = sx.get(); P.range(F.xr, F.yr); P.clear();
+  if (isFinite(F.R)) { [-F.R, F.R].forEach(function (r) { if (r > F.xr[0] && r < F.xr[1]) P.line(P.g, r, F.yr[0], r, F.yr[1], { stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.2 }); }); }
+  if (pv.get() && n > 0) P.poly(P.g, P.fn(function (t) { return T(F, n - 1, t); }, F.xr[0], F.xr[1], 500), { stroke: 'var(--muted)', 'stroke-width': 1.6, brk: true });
+  P.poly(P.g, P.fn(F.f, F.xr[0], F.xr[1], 600), { stroke: 'var(--blue)', 'stroke-width': 3, brk: true });
+  P.poly(P.g, P.fn(function (t) { return T(F, n, t); }, F.xr[0], F.xr[1], 600), { stroke: 'var(--verm)', 'stroke-width': 2.6 });
+  P.line(P.g, x, F.yr[0], x, F.yr[1], { stroke: 'var(--muted)', 'stroke-dasharray': '3 3' });
+  P.dot(P.top, x, F.f(x), 5.5, { fill: 'var(--blue)' }); P.dot(P.top, x, T(F, n, x), 5.5, { fill: 'var(--verm)' });
+  var fx = F.f(x), tx = T(F, n, x), inside = Math.abs(x) < F.R;
+  out([['f', F.lab], ['degree n', n], ['f(x)', fmt(fx, 6)], ['T<sub>n</sub>(x)', fmt(tx, 6)], ['error f(x) − T<sub>n</sub>(x)', fmt(fx - tx, 6)], ['radius of convergence', isFinite(F.R) ? fmt(F.R, 0) : '∞'], ['x inside the radius?', '<span class="' + (inside ? 'ok' : 'bad') + '">' + (inside ? 'yes: more terms help' : 'no: more terms make it worse') + '</span>']],
+      'Raise n: the red polynomial hugs the blue curve over a wider and wider interval around 0. For ln(1+x) and 1/(1−x) the dashed lines mark the radius of convergence 1: outside it the polynomials move away from f however large n is.');
+}
+sx.range(-6.9, 6.9); draw();
+})();
+</script>
+</body>
+</html>

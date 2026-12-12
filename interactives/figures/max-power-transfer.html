@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maximum power transfer</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Maximum power transfer</h1><p>A source with internal resistance r drives a load R. The power in the load is largest when R = r, but the efficiency is then only 50 %.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Slide R across r and see the maximum of P.</li>
+    <li>Increase R: efficiency rises, power falls.</li>
+    <li>Change r and E: the maximum moves but its shape does not.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var P = L.plot(STAGE, { x: [0, 40], y: [0, 1.05], ratio: 0.55, xstep: 5, ystep: 0.25, xlabel: 'R (Ω)', ylabel: 'P / P_max (blue),  efficiency (orange)', ml: 44 });
+var sE = L.slider({ label: 'source voltage E (V)', min: 1, max: 24, step: 0.5, value: 12, digits: 1, onInput: function () { draw(); } });
+var sr = L.slider({ label: 'internal resistance r (Ω)', min: 1, max: 10, step: 0.1, value: 4, digits: 1, onInput: function () { draw(); } });
+var sR = L.slider({ label: 'load R (Ω)', min: 0.1, max: 40, step: 0.1, value: 10, digits: 1, onInput: function () { draw(); } });
+addc(sE, sr, sR); P.drag(function (x) { sR.set(Math.max(0.1, Math.min(40, x))); draw(); });
+function draw() {
+  var E = sE.get(), r = sr.get(), R = sR.get(), Pw = function (q) { return E * E * q / Math.pow(q + r, 2); }, Pm = E * E / (4 * r); P.clear();
+  P.poly(P.g, P.fn(function (q) { return Pw(q) / Pm; }, 0.01, 40, 400), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  P.poly(P.g, P.fn(function (q) { return q / (q + r); }, 0.01, 40, 400), { stroke: 'var(--orange)', 'stroke-width': 2.2, 'stroke-dasharray': '6 4' });
+  P.line(P.g, r, 0, r, 1, { stroke: 'var(--green)', 'stroke-dasharray': '5 4' }); P.dot(P.top, r, 1, 5, { fill: 'var(--green)' });
+  P.dot(P.top, R, Pw(R) / Pm, 6); P.dot(P.top, R, R / (R + r), 5, { fill: 'var(--orange)' });
+  var I = E / (R + r);
+  out([['current I = E/(R + r)', fmt(I, 3) + ' A'], ['load power P = I²R', fmt(Pw(R), 3) + ' W'], ['maximum power E²/(4r)', fmt(Pm, 3) + ' W'], ['at R = r', fmt(r, 2) + ' Ω'], ['P / P_max', fmt(Pw(R) / Pm * 100, 1) + ' %'], ['efficiency R/(R + r)', fmt(R / (R + r) * 100, 1) + ' %'], ['power lost in r', fmt(I * I * r, 3) + ' W']],
+      'The load receives the most power when R = r (green), and then only half of the total power reaches it (efficiency 50 %). A larger R is more efficient but delivers less power: P′(R) = 0 ⇒ R = r.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Differentials: how a small relative change passes through a power law</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Differentials: how a small relative change passes through a power law</h1><p>If <span class="v">y = C·xⁿ</span>, then <span class="v">dy/y = n·dx/x</span>: the relative change of <span class="v">y</span> is <span class="v">n</span> times the relative change of <span class="v">x</span>. The straight line is the differential; the curve is the exact change. They agree for small changes only.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-40,40],y:[-60,100],xstep:10,ystep:20,ratio:0.55});
+var sn=KAI.slider({label:'exponent n',min:-2,max:3,step:0.5,value:0.5,digits:1,onInput:function(){draw();}}),sd=KAI.slider({label:'relative change of x',min:-40,max:40,step:1,value:10,digits:0,unit:' %',onInput:function(){draw();}});
+function pre(l,n){return KAI.button({label:l,onClick:function(){sn.set(n);draw();}});}
+KAI.$('#ctl').append(sn.el,sd.el,pre('Stall speed ∝ W^½  (n = ½)',0.5),pre('Stall speed ∝ ρ^−½  (n = −½)',-0.5),pre('Lift ∝ V²  (n = 2)',2));P.onResize(draw);
+function draw(){var n=sn.get(),d=sd.get(),c=KAI.clear(P.content),cu=[];P.line(c,[-40,-60],[40,100],{stroke:'var(--verm)','stroke-width':0,'stroke-opacity':0});
+P.line(c,[-40,-40*n],[40,40*n],{stroke:'var(--verm)','stroke-width':2.2,'stroke-dasharray':'6 4'});
+for(var x=-40;x<=40;x+=0.5){var y=100*(Math.pow(1+x/100,n)-1);if(y>=-60&&y<=100)cu.push([x,y]);}P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+var ex=100*(Math.pow(1+d/100,n)-1),ln=n*d;P.line(c,[d,ln],[d,ex],{stroke:'var(--axis)','stroke-width':3,'stroke-opacity':0.6});
+if(Math.abs(ln)<=100)P.dot(c,[d,ln],5,{fill:'var(--verm)'});if(ex>=-60&&ex<=100)P.dot(c,[d,ex],6.5,{fill:'var(--blue)',stroke:'var(--bg)','stroke-width':2});
+out([['y ∝ x<sup>n</sup>','n = '+fmt(n,1)],['<span class="verm">differential n·dx/x</span>',fmt(ln,2)+' %'],['<span class="blue">exact change of y</span>',fmt(ex,2)+' %'],['error of the differential',fmt(ln-ex,2)+' percentage points']],'Stall speed V<sub>s</sub> = √(2W/(ρ S C<sub>L,max</sub>)) ∝ W^½ ρ^−½. So 10 % more weight raises the stall speed by about 5 % (exactly 4.88 %), and 10 % less density (higher or hotter) raises it by about 5 % too (exactly 5.41 %). The bigger the change, the worse the straight-line estimate.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

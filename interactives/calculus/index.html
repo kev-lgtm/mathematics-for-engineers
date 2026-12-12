@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculus: interactive tools</title>
+<meta name="description" content="Live interactive figures for the Calculus notes, chapters 9 to 16.">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+
+<style>
+:root {
+  --bg: #F5F6FB;
+  --surface: #FFFFFF;
+  --ink: #14173A;
+  --muted: #5B607F;
+  --line: #D9DCEC;
+  --accent: #3B3FD8;
+  --accent2: #E8457C;
+  --oi-blue: #0072B2;
+  --oi-green: #00785A;
+  --oi-verm: #B34700;
+  --oi-orange: #E69F00;
+  --oi-sky: #56B4E9;
+  --title: #19196E;
+  --grad: linear-gradient(120deg, var(--accent), var(--accent2));
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --display: "Big Shoulders Display", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --row-color: #F4A261;
+  --col-color: #56B4E9;
+  --cell-color: #2A9D8F;
+}
+:root{color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg: #0F1226;--surface: #171B38;--ink: #EEF0FF;--muted: #9AA0C4;--line: #262B52;--accent: #8C93FF;--accent2: #FF7AA8;--title: #B8C0FF;--row-color: #E9C46A;--col-color: #7EC8E3;--cell-color: #2A9D8F;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg: #0F1226;--surface: #171B38;--ink: #EEF0FF;--muted: #9AA0C4;--line: #262B52;--accent: #8C93FF;--accent2: #FF7AA8;--title: #B8C0FF;--row-color: #E9C46A;--col-color: #7EC8E3;--cell-color: #2A9D8F;}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 1.05rem/1.6 var(--sans); -webkit-font-smoothing: antialiased;
+}
+a { color: var(--oi-blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px 80px; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+}
+.topbar-in {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 12px 20px;
+  align-items: center; justify-content: space-between;
+}
+.brand {
+  font-family: var(--display); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  font-size: 1.05rem; color: var(--ink);
+}
+.topbar nav { display: flex; flex-wrap: wrap; gap: 12px; font-size: .88rem; font-weight: 500; color: var(--muted); }
+.topbar nav a { color: inherit; }
+.topbar nav a:hover { color: var(--accent); }
+
+h1 {
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15;
+  color: var(--title); margin: 1.4em 0 .3em;
+}
+h2 {
+  font-family: var(--display); font-weight: 600;
+  font-size: 1.45rem; color: var(--title); margin: 2.2em 0 .5em;
+  border-bottom: 2px solid var(--line); padding-bottom: .25em;
+}
+h2 .num { color: var(--accent); margin-right: .35em; }
+.lead { color: var(--muted); font-size: 1.05rem; max-width: 42ch; margin: 0 0 1.5em; }
+
+/* Interactive card */
+.interactive {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+  margin: 1.2em 0 2em;
+  border-left: 4px solid var(--accent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.interactive .box-label {
+  font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--accent); margin: 0 0 6px;
+}
+.interactive .hint {
+  font-size: .95rem; color: var(--muted); margin: 0 0 14px;
+}
+
+/* Matrix grid (shared) */
+.matrix-grid {
+  display: inline-grid;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: .95rem;
+  user-select: none;
+}
+.matrix-grid .cell {
+  width: 52px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .12s;
+}
+.matrix-grid .cell:hover { border-color: var(--accent); }
+.matrix-grid .cell.row-hl { background: color-mix(in srgb, var(--row-color) 28%, var(--bg)); }
+.matrix-grid .cell.col-hl { background: color-mix(in srgb, var(--col-color) 28%, var(--bg)); }
+.matrix-grid .cell.both-hl {
+  background: color-mix(in srgb, var(--cell-color) 40%, var(--bg));
+  border-color: var(--cell-color);
+  font-weight: 600;
+  color: var(--cell-color);
+}
+.matrix-grid .cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Editable number inputs inside matrices */
+.matrix-grid input.cell-in {
+  width: 52px; height: 40px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: .95rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0;
+}
+.matrix-grid input.cell-in:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+/* Controls */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 8px 12px;
+  align-items: center; margin: 12px 0;
+}
+.controls button, .btn {
+  font-family: var(--sans);
+  font-size: .88rem; font-weight: 500;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.controls button:hover, .btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.controls button.active, .btn.active {
+  background: var(--grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.controls label { font-size: .9rem; color: var(--muted); }
+.controls input[type="range"] {
+  width: 140px; accent-color: var(--accent); cursor: pointer;
+}
+.out {
+  font-family: var(--mono);
+  font-size: .95rem;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+  min-height: 1.4em;
+}
+.out strong { color: var(--accent); }
+.warn { color: var(--oi-verm); font-weight: 500; }
+
+/* SVG canvases */
+.svg-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 12px auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+
+/* Two-column layouts */
+.pair {
+  display: flex; flex-wrap: wrap; gap: 20px;
+  align-items: flex-start; justify-content: center;
+  margin: 12px 0;
+}
+.pair > div { text-align: center; }
+.pair .caption {
+  font-size: .85rem; color: var(--muted); margin-top: 6px;
+}
+
+/* Legend chips */
+.legend {
+  display: flex; flex-wrap: wrap; gap: 10px 16px;
+  font-size: .85rem; color: var(--muted); margin: 8px 0 4px;
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px; height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.leg-row::before { background: var(--row-color); }
+.leg-col::before { background: var(--col-color); }
+.leg-cell::before { background: var(--cell-color); }
+
+footer {
+  max-width: 1280px; margin: 0 auto;
+  padding: 28px 20px 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .9rem;
+}
+.toc-mini {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px 20px; margin: 1.5em 0;
+}
+.toc-mini ol { margin: 0; padding-left: 1.3em; }
+.toc-mini li { margin: .3em 0; }
+.toc-mini a { color: var(--ink); }
+.toc-mini a:hover { color: var(--accent); }
+
+@media (max-width: 600px) {
+  .wrap { padding: 0 14px 60px; }
+  .matrix-grid .cell, .matrix-grid input.cell-in { width: 44px; height: 36px; font-size: .88rem; }
+}
+
+/* ===== hub additions ===== */
+.jump{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 1.4em}
+.jump a{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:.9rem;font-weight:500}
+.jump a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+h2.part{font-size:1.75rem;margin-top:2.2em;border-bottom:3px solid var(--accent)}
+h2.part .num{color:var(--muted);font-size:.8em}
+.exp-note{max-width:62ch;margin:0 0 1.1em;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--oi-orange);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.95rem}.exp-note b{color:var(--oi-orange)}
+.expnew{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--oi-orange);border:1px solid var(--oi-orange);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:middle}
+.part-note{color:var(--muted);max-width:62ch;margin:0 0 1em}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:1.2em 0 2em}
+.fcard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--oi-green);border-radius:14px;padding:14px 16px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.fcard h3{margin:0;font-size:1.05rem;line-height:1.3}
+.fcard .fnum{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+.fcard p{margin:0;font-size:.92rem;color:var(--muted);line-height:1.5}
+.fcard .try{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.fcard .where{font-size:.8rem}
+.fcard .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.fcard .btn{text-decoration:none;display:inline-block;cursor:pointer}
+.fbox iframe{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:6px}
+.fcard.open{grid-column:1/-1}
+.license{font-size:.82rem;color:var(--muted);max-width:70ch;margin:.6em auto 0}
+footer{text-align:center;padding:28px 20px 40px;font-size:.9rem;color:var(--muted)}
+footer p{margin:.3em 0}
+@media print{.topbar,.jump,.fbox{display:none!important}}
+
+
+/* analytic geometry hub */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 1.2em}
+.filters span.lab{color:var(--muted);font-size:.9rem;margin-right:2px}
+.filters label{position:relative;display:inline-block}
+.filters input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.filters label span{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.9rem;font-weight:500}
+.filters input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.filters input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.dim{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--oi-blue);color:var(--oi-blue);border-radius:6px;padding:0 6px;margin-left:8px;vertical-align:middle}
+.fcard[data-dim="3D"]{border-left-color:var(--oi-blue)}
+h2.part .cnt{color:var(--muted);font-size:.6em;font-weight:500;margin-left:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fcard.hidden{display:none}
+h2.part.hidden,.sec-note.hidden{display:none}
+
+/* theme-v1: Light / Auto / Dark switch */
+.theme-switch{display:none;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.theme-ui .theme-switch{display:inline-flex}
+.theme-switch button{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+.theme-switch button:hover{color:var(--ink)}
+.theme-switch button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.theme-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-switch svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (forced-colors:active){.theme-switch button[aria-pressed="true"]{outline:2px solid CanvasText}}
+</style>
+<style>
+@media (max-width:1000px){.fcard[data-fixed] .fprev{display:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../calculus.html">Calculus · Interactive tools</a>
+    <nav aria-label="Site">
+      <a href="../../index.html">Home</a>
+      <a href="../../calculus.html">Notes</a>
+      <a href="../index.html">Linear Algebra tools</a>
+      <a href="../analytic-geometry/index.html">Analytic Geometry tools</a>
+      <a href="#sec1">Figures</a>
+      
+          <div class="theme-switch" role="group" aria-label="Colour theme"><button type="button" data-theme-set="light" aria-pressed="false" title="Light theme" aria-label="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><button type="button" data-theme-set="auto" aria-pressed="false" title="Match my device" aria-label="Match my device setting"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" title="Dark (navy) theme" aria-label="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Interactive tools</h1>
+  <p class="lead">Live figures for the Calculus notes (Part 3, chapters 9 to 16): sequences and functions, limits, derivatives, applications of derivatives, and integrals. Nothing to install and no internet needed: move the sliders, drag the points, and watch the graphs and the numbers change.</p>
+  <p class="exp-note" role="note"><b>Experimental.</b> These interactive figures are new and still being developed. Some things may not work perfectly yet, and more figures and features are coming. If something looks wrong, please let the author know.</p>
+  <p class="part-note">73 figures, one of them in 3D. Each card names the related section of the notes. Each figure is a single page that also works on its own: use <b>Preview here</b> to try it on this page, or <b>Open full page</b> for the full-size version. Points can be dragged, or focused with Tab and moved with the arrow keys (Shift = larger steps). The matching tools for the other parts are on the <a href="../index.html">Linear Algebra page</a> and the <a href="../analytic-geometry/index.html">Analytic Geometry page</a>.</p>
+  <nav class="jump" aria-label="Sections of this page">
+    <a href="#sec1">9 · Sequences and Functions (17)</a>
+    <a href="#sec2">10 · Limit of Functions (12)</a>
+    <a href="#sec3">11 · Derivatives (11)</a>
+    <a href="#sec4">12 · Applications of Derivatives (17)</a>
+    <a href="#sec5">13 · Indefinite Integrals (3)</a>
+    <a href="#sec6">14 · Integration of Rational Functions (1)</a>
+    <a href="#sec7">15 · Integrals of Trigonometric Functions (3)</a>
+    <a href="#sec8">16 · Definite Integral and Applications (9)</a>
+  </nav>
+
+  <h2 class="part" id="sec1"><span class="num">9</span> Sequences and Functions <span class="cnt">(17)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-graph-transformations" data-dim="2D">
+      <h3><span class="fnum">Figure 1</span>Moving and bending graphs: y = a·f(b(x − h)) + k</h3>
+      <p>Choose a basic function (dashed grey) and set the four numbers. h and k slide the graph; a stretches it vertically and b horizontally; a negative sign reflects it.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-2-4">9.2.4 Moving and bending graphs</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/graph-transformations.html?title=0" data-title="Moving and bending graphs: y = a·f(b(x − h)) + k">Preview here</button> <a class="btn" href="../figures/graph-transformations.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-inverse-mirror" data-dim="2D">
+      <h3><span class="fnum">Figure 2</span>Inverse functions: the mirror image in the line y = x</h3>
+      <p>The graph of the inverse is the graph of f reflected in the diagonal y = x. It is a function only if f passes the horizontal-line test; restricting the domain repairs the functions that fail.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c9-inverse">9.3.5 Inverse functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/inverse-mirror.html?title=0" data-title="Inverse functions: the mirror image in the line y = x">Preview here</button> <a class="btn" href="../figures/inverse-mirror.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-domain-range" data-dim="2D">
+      <h3><span class="fnum">Figure 3</span>Domain and range as shadows of the graph</h3>
+      <p>Move x along the horizontal axis. The graph lies above the domain (blue shadow on the x-axis) and to the right of the range (red shadow on the y-axis). The last choice is not a function: a vertical line meets it twice.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c9-graph">9.2.1 Reading a graph</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/domain-range.html?title=0" data-title="Domain and range as shadows of the graph">Preview here</button> <a class="btn" href="../figures/domain-range.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-function-composition" data-dim="2D">
+      <h3><span class="fnum">Figure 4</span>Composing functions: f∘g is not g∘f</h3>
+      <p>Pick two functions. The machine sends x through g first and then f (f∘g, orange), or the other way round (g∘f, purple). The two results usually differ, and the domain can shrink.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-2-3">9.2.3 Composition</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/function-composition.html?title=0" data-title="Composing functions: f∘g is not g∘f">Preview here</button> <a class="btn" href="../figures/function-composition.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-even-odd-symmetry" data-dim="2D">
+      <h3><span class="fnum">Figure 5</span>Even and odd functions: symmetry in a picture</h3>
+      <p>Move x. For an even function the point at −x is the mirror image in the y-axis; for an odd function it is the image under a half-turn about the origin. Most functions are neither.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-3-1">9.3.1 Even and odd functions</a> &middot; <a href="../../calculus.html#sec-9-4-5">9.4.5 Symmetry in aerodynamics: even and odd functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/even-odd-symmetry.html?title=0" data-title="Even and odd functions: symmetry in a picture">Preview here</button> <a class="btn" href="../figures/even-odd-symmetry.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-exponential-hyperbolic" data-dim="2D">
+      <h3><span class="fnum">Figure 6</span>Exponential functions and the hyperbolic functions</h3>
+      <p>aˣ: the slope of the tangent at x = 0 equals ln a, and it is exactly 1 when a = e. Hyperbolic: the point (cosh t, sinh t) runs along the hyperbola x² − y² = 1, just as (cos t, sin t) runs around the circle.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-3-3">9.3.3 The exponential function</a> &middot; <a href="../../calculus.html#sub:hyperbolic">9.3.7 Hyperbolic functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/exponential-hyperbolic.html?title=0" data-title="Exponential functions and the hyperbolic functions">Preview here</button> <a class="btn" href="../figures/exponential-hyperbolic.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-unit-circle-waves" data-dim="2D">
+      <h3><span class="fnum">Figure 7</span>From the unit circle to the sine and cosine graphs</h3>
+      <p>Turn the point around the unit circle. Its height is sin θ and its horizontal position is cos θ; plotting them against the angle θ (in radians) unrolls the circle into the two waves.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-3-4">9.3.4 Periodic functions and the trigonometric functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/unit-circle-waves.html?title=0" data-title="From the unit circle to the sine and cosine graphs">Preview here</button> <a class="btn" href="../figures/unit-circle-waves.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-sequence-tunnel" data-dim="2D">
+      <h3><span class="fnum">Figure 8</span>The limit of a sequence: the ε–tunnel</h3>
+      <p>Choose a sequence and make the tunnel L ± ε narrower. The limit exists when, for every ε, there is an index N after which every term stays inside the tunnel. Hollow dots are outside, filled dots inside.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c9-limit">9.1.2 The limit of a sequence</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/sequence-tunnel.html?title=0" data-title="The limit of a sequence: the ε–tunnel">Preview here</button> <a class="btn" href="../figures/sequence-tunnel.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-cobweb-recursion" data-dim="2D">
+      <h3><span class="fnum">Figure 9</span>Recursive sequences: the staircase (cobweb) picture</h3>
+      <p>A recursion aₙ₊₁ = f(aₙ) is drawn as a staircase between the curve y = f(x) and the line y = x. The stairs settle where the curve crosses the line: a fixed point, the limit.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-1-1">9.1.1 Two ways to describe a sequence</a> &middot; <a href="../../calculus.html#sec-9-4-4">9.4.4 Autopilot altitude capture: a recursion and its convergence</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/cobweb-recursion.html?title=0" data-title="Recursive sequences: the staircase (cobweb) picture">Preview here</button> <a class="btn" href="../figures/cobweb-recursion.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-geometric-sequence" data-dim="2D">
+      <h3><span class="fnum">Figure 10</span>The geometric sequence aₙ = a₁·rⁿ⁻¹ and its sums</h3>
+      <p>Move the ratio r. For |r| &lt; 1 the terms shrink to 0 and the partial sums settle at a₁/(1 − r); for |r| &gt; 1 they blow up; for r = −1 they oscillate.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-1-3">9.1.3 Geometric sequences</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/geometric-sequence.html?title=0" data-title="The geometric sequence aₙ = a₁·rⁿ⁻¹ and its sums">Preview here</button> <a class="btn" href="../figures/geometric-sequence.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-monotone-bounded" data-dim="2D">
+      <h3><span class="fnum">Figure 11</span>Monotone and bounded sequences: when they must converge</h3>
+      <p>A sequence that is monotone and bounded must converge (the monotone convergence theorem). Choose a sequence and move the candidate bound M: the terms stay below it, or they do not.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-1-4">9.1.4 Monotonic and bounded sequences</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/monotone-bounded.html?title=0" data-title="Monotone and bounded sequences: when they must converge">Preview here</button> <a class="btn" href="../figures/monotone-bounded.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-euler-number" data-dim="2D">
+      <h3><span class="fnum">Figure 12</span>The number e as a limit: squeezing (1 + 1/n)ⁿ</h3>
+      <p>The increasing sequence (1 + 1/n)ⁿ and the decreasing sequence (1 + 1/n)ⁿ⁺¹ trap the number e between them. Their gap (1 + 1/n)ⁿ/n shrinks to 0, so both converge to e.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-1-4">9.1.4 Monotonic and bounded sequences</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/euler-number.html?title=0" data-title="The number e as a limit: squeezing (1 + 1/n)ⁿ">Preview here</button> <a class="btn" href="../figures/euler-number.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-sampling-aliasing" data-dim="2D">
+      <h3><span class="fnum">Figure 13</span>Sampling a 400 Hz signal: the Nyquist limit and aliasing</h3>
+      <p>The blue wave is an aircraft&#x27;s 400 Hz AC signal; the red dots are the samples taken at fs samples per second. If fs is less than twice the signal frequency, the samples fit a slower alias wave (orange) and the signal can no longer be recovered.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-4-6">9.4.6 Alternating current at 400 Hz: a periodic function and its samples</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/sampling-aliasing.html?title=0" data-title="Sampling a 400 Hz signal: the Nyquist limit and aliasing">Preview here</button> <a class="btn" href="../figures/sampling-aliasing.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-standard-atmosphere" data-dim="2D">
+      <h3><span class="fnum">Figure 14</span>The standard atmosphere: temperature, pressure, density, speed of sound</h3>
+      <p>Choose a quantity and slide the altitude. Below 11 km the temperature falls linearly; above it, it is constant, so the curves have a kink at the tropopause. The Mach number is the true airspeed divided by the local speed of sound.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-4-1">9.4.1 The Mach number: a composition of functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/standard-atmosphere.html?title=0" data-title="The standard atmosphere: temperature, pressure, density, speed of sound">Preview here</button> <a class="btn" href="../figures/standard-atmosphere.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-altimeter-inverse" data-dim="2D">
+      <h3><span class="fnum">Figure 15</span>The altimeter: an inverse function</h3>
+      <p>In the ISA troposphere pressure falls with height: p(h) = 1013.25(1 − h/44.331)5.2559 hPa. A pressure altimeter measures p and must report h, so it uses the inverse function h(p): the same curve with the axes exchanged.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-4-2">9.4.2 The altimeter: an inverse function</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/altimeter-inverse.html?title=0" data-title="The altimeter: an inverse function">Preview here</button> <a class="btn" href="../figures/altimeter-inverse.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-landing-flare" data-dim="2D">
+      <h3><span class="fnum">Figure 16</span>The landing flare: a geometric sequence</h3>
+      <p>In the last seconds before touchdown the height measured once per second is hₖ = h₀·rᵏ with r = e−1/τ. The aircraft approaches the runway ever more gently: the heights tend to 0, and so does the sink rate.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-4-3">9.4.3 The landing flare: a geometric sequence</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/landing-flare.html?title=0" data-title="The landing flare: a geometric sequence">Preview here</button> <a class="btn" href="../figures/landing-flare.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-altitude-capture" data-dim="2D">
+      <h3><span class="fnum">Figure 17</span>Autopilot altitude capture: a recursion and its convergence</h3>
+      <p>Each control step corrects a fraction k (the gain) of the remaining error: aₘ₊₁ = aₘ + k(A − aₘ), so the error is multiplied by 1 − k each time. The altitude converges to the target exactly when 0 &lt; k &lt; 2.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-9-4-4">9.4.4 Autopilot altitude capture: a recursion and its convergence</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/altitude-capture.html?title=0" data-title="Autopilot altitude capture: a recursion and its convergence">Preview here</button> <a class="btn" href="../figures/altitude-capture.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec2"><span class="num">10</span> Limit of Functions <span class="cnt">(12)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-limit-at-a-point" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 18</span>Limit of a function at a point</h3>
+      <p>Watch the points march toward x = a from the left and from the right, and see the values f(x) settle on the limit. Four examples (x² with a changed value at 2, the hole in (x² − 1)/(x − 1), sin x / x and sgn x), with optional ε–δ bands and a slider that changes f(a) without changing the limit.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c10-idea">10.2 The Idea of a Limit</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/limit-at-a-point.html?title=0" data-title="Limit of a function at a point">Preview here</button> <a class="btn" href="../figures/limit-at-a-point.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-epsilon-delta" data-dim="2D">
+      <h3><span class="fnum">Figure 19</span>The ε–δ definition of a limit as a game</h3>
+      <p>Someone challenges you with a tolerance ε around the limit L; you answer with a distance δ around a. You win if every x ≠ a in the vertical band lands inside the horizontal band.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:epsdelta">10.2.1 A Glimpse of the Precise Definition (optional)</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/epsilon-delta.html?title=0" data-title="The ε–δ definition of a limit as a game">Preview here</button> <a class="btn" href="../figures/epsilon-delta.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-rational-asymptotes" data-dim="2D">
+      <h3><span class="fnum">Figure 20</span>Rational functions: degrees and the horizontal asymptote</h3>
+      <p>Compare the degrees of the numerator and denominator of f(x) = (a·xᵖ + 1)/(b·xq + 1). Smaller degree on top: the limit is 0; equal degrees: the limit is the ratio of the leading coefficients; larger degree on top: the function blows up.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-3-1">10.3.1 Limits at Infinity: Horizontal Asymptotes</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/rational-asymptotes.html?title=0" data-title="Rational functions: degrees and the horizontal asymptote">Preview here</button> <a class="btn" href="../figures/rational-asymptotes.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-growth-rates" data-dim="2D">
+      <h3><span class="fnum">Figure 21</span>Who grows fastest? Powers against exponentials and logarithms</h3>
+      <p>The vertical axis shows the logarithm of the ratio of two functions, so a ratio of 1 is at 0 and the ratio tends to 0 where the curve heads downward. Every exponential eventually beats every power, and every power beats the logarithm.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-3-3">10.3.3 Infinite Limits at Infinity: Who Grows Fastest?</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/growth-rates.html?title=0" data-title="Who grows fastest? Powers against exponentials and logarithms">Preview here</button> <a class="btn" href="../figures/growth-rates.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-flight-asymptotes" data-dim="2D">
+      <h3><span class="fnum">Figure 22</span>Three limits from flight: two vertical asymptotes and a horizontal one</h3>
+      <p>Each curve runs into an asymptote. The compressibility factor and the load factor in a bank blow up (vertical asymptotes), while a falling object&#x27;s speed levels off at its terminal speed (a horizontal asymptote). Slide along the curve and watch the gap to the asymptote.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-3-2">10.3.2 Infinite Limits: Vertical Asymptotes</a> &middot; <a href="../../calculus.html#sec:c10-apps">10.9 Applications in Physics and Engineering</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/flight-asymptotes.html?title=0" data-title="Three limits from flight: two vertical asymptotes and a horizontal one">Preview here</button> <a class="btn" href="../figures/flight-asymptotes.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-squeeze-theorem" data-dim="2D">
+      <h3><span class="fnum">Figure 23</span>The squeeze theorem: a function trapped between two others</h3>
+      <p>If g(x) ≤ f(x) ≤ h(x) near a and both g and h tend to the same limit L, then f is forced to tend to L as well. Zoom in with the slider.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-4-1">10.4.1 The Squeeze Theorem</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/squeeze-theorem.html?title=0" data-title="The squeeze theorem: a function trapped between two others">Preview here</button> <a class="btn" href="../figures/squeeze-theorem.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-indeterminate-forms" data-dim="2D">
+      <h3><span class="fnum">Figure 24</span>Indeterminate forms: watch the limit appear</h3>
+      <p>Each case looks like 0/0, ∞/∞, ∞ − ∞, 0·∞ or 1∞ at first sight, so substitution tells nothing. Push x closer and closer: the values settle on the limit, and the algebraic trick explains why.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-5-2">10.5.2 Undefined (Indeterminate) Forms</a> &middot; <a href="../../calculus.html#sec:c10-resolve">10.6 Resolving Indeterminate Forms</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/indeterminate-forms.html?title=0" data-title="Indeterminate forms: watch the limit appear">Preview here</button> <a class="btn" href="../figures/indeterminate-forms.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-infinitesimal-equivalence" data-dim="2D">
+      <h3><span class="fnum">Figure 25</span>Infinitesimals: functions that are equivalent near 0</h3>
+      <p>Near 0 each function below is almost indistinguishable from a simple power: sin x ∼ x, ln(1 + x) ∼ x, eˣ − 1 ∼ x, 1 − cos x ∼ x²/2. Zoom in and the two curves merge: their ratio tends to 1.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:infinitesimal">10.6.4 Infinitesimals and Asymptotic Comparison</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/infinitesimal-equivalence.html?title=0" data-title="Infinitesimals: functions that are equivalent near 0">Preview here</button> <a class="btn" href="../figures/infinitesimal-equivalence.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-ivt-bisection" data-dim="2D">
+      <h3><span class="fnum">Figure 26</span>The Intermediate Value Theorem and the bisection method</h3>
+      <p>A continuous function on [a, b] takes every value between f(a) and f(b). Choose a level c, then step the bisection: halve the interval, keep the half where the sign of f − c changes.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:ivt">10.7.1 The Intermediate Value Theorem</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/ivt-bisection.html?title=0" data-title="The Intermediate Value Theorem and the bisection method">Preview here</button> <a class="btn" href="../figures/ivt-bisection.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-discontinuity-types" data-dim="2D">
+      <h3><span class="fnum">Figure 27</span>Four ways to fail to be continuous</h3>
+      <p>Move the approach distance t and compare what happens from the left and from the right of a. A function is continuous at a only if both one-sided limits exist, are equal, and equal f(a).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:types">10.8 Types of Discontinuities</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/discontinuity-types.html?title=0" data-title="Four ways to fail to be continuous">Preview here</button> <a class="btn" href="../figures/discontinuity-types.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-oscillating-limits" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 28</span>When limits fail to exist: oscillation</h3>
+      <p>Four functions that oscillate near a point: sin(1/x), cos(1/x), x·sin(1/x) and sin(1/x)/x. Watch the sample points march toward the point and see which values settle (the limit exists) and which keep swinging (it does not).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c10-idea">10.2 The Idea of a Limit</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/oscillating-limits.html?title=0" data-title="When limits fail to exist: oscillation">Preview here</button> <a class="btn" href="../figures/oscillating-limits.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-glider-aspect-ratio" data-dim="2D">
+      <h3><span class="fnum">Figure 29</span>Why gliders have long wings: the induced drag and the limit AR → ∞</h3>
+      <p>The drag coefficient is CD = CD0 + CL²/(π·e·AR). As the aspect ratio AR grows, the induced part shrinks to 0 and CD tends to the parasite drag CD0 (a horizontal asymptote).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-10-9-5">10.9.5 Aviation: Why Gliders Have Long Wings</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/glider-aspect-ratio.html?title=0" data-title="Why gliders have long wings: the induced drag and the limit AR → ∞">Preview here</button> <a class="btn" href="../figures/glider-aspect-ratio.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec3"><span class="num">11</span> Derivatives <span class="cnt">(11)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-derivative-secant-tangent" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 30</span>The derivative as a limit: secant to tangent</h3>
+      <p>Secants through P slide toward the tangent as h → 0: drag the graph to move P and watch the slope of the secant settle on the derivative. Seven examples, including |x| (corner), x^(2/3) (cusp), ∛x (vertical tangent) and a jump, where the derivative fails to exist.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-11-1-1">11.1.1 From Secant Lines to the Tangent Line</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/derivative-secant-tangent.html?title=0" data-title="The derivative as a limit: secant to tangent">Preview here</button> <a class="btn" href="../figures/derivative-secant-tangent.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-f-and-fprime" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 31</span>A function and its derivative</h3>
+      <p>Slide P along f and watch its slope draw the graph of f′ below (or drag on the graph). Five examples: x³ − 3x, sin x, x⁴ − 2x², |x| and ∛x.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-11-1-2">11.1.2 The Derivative as a Function</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/f-and-fprime.html?title=0" data-title="A function and its derivative">Preview here</button> <a class="btn" href="../figures/f-and-fprime.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-product-rule-rectangle" data-dim="2D">
+      <h3><span class="fnum">Figure 32</span>The product rule as the area of a rectangle</h3>
+      <p>A rectangle with sides u and v has area uv. When the sides change by Δu and Δv, the area changes by two strips and a tiny corner: Δ(uv) = v·Δu + u·Δv + Δu·Δv. The corner is negligible for small changes.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-11-3-2">11.3.2 The Product Rule</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/product-rule-rectangle.html?title=0" data-title="The product rule as the area of a rectangle">Preview here</button> <a class="btn" href="../figures/product-rule-rectangle.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-chain-rule-zoom" data-dim="2D">
+      <h3><span class="fnum">Figure 33</span>The chain rule: slopes multiply</h3>
+      <p>For y = f(u) with u = g(x), a small change of x changes u by g′(x) times as much, and that change of u changes y by f′(u) times as much: dy/dx = f′(g(x))·g′(x).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:chain">11.4 The Chain Rule</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/chain-rule-zoom.html?title=0" data-title="The chain rule: slopes multiply">Preview here</button> <a class="btn" href="../figures/chain-rule-zoom.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-inverse-derivative-mirror" data-dim="2D">
+      <h3><span class="fnum">Figure 34</span>The derivative of an inverse function: reciprocal slopes</h3>
+      <p>Reflect the graph of f in the line y = x to get the graph of f⁻¹. The tangent at (a, f(a)) is reflected into the tangent at (f(a), a), and a reflection swaps rise and run, so the slope becomes 1/f′(a).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:inverse">11.7 Derivatives of Inverse Functions</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/inverse-derivative-mirror.html?title=0" data-title="The derivative of an inverse function: reciprocal slopes">Preview here</button> <a class="btn" href="../figures/inverse-derivative-mirror.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-speedometer-kinematics" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 35</span>Speedometer: position, velocity, acceleration</h3>
+      <p>Position, velocity and acceleration as a chain of derivatives: the speedometer reading is v = s′ and its rate of change is a = v′. Two motions: s = t³ − 6t² + 9t and s = 3 sin 2t.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#c11-meaning-position-velocity-acceleration">Meaning: Position, Velocity, Acceleration</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/speedometer-kinematics.html?title=0" data-title="Speedometer: position, velocity, acceleration">Preview here</button> <a class="btn" href="../figures/speedometer-kinematics.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-parametric-cycloid" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 36</span>Parametric curves and the cycloid</h3>
+      <p>A point on a rolling wheel traces a cycloid; the velocity vector is tangent to the path and the slope is dy/dx = y′/x′. Also the circle and a sideways parabola, with the cusps of the cycloid where the point touches the ground.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:param">11.8 Parametric Curves</a> &middot; <a href="../../calculus.html#sec-11-11-5">11.11.5 Engineering: A Point on a Rolling Tyre</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/parametric-cycloid.html?title=0" data-title="Parametric curves and the cycloid">Preview here</button> <a class="btn" href="../figures/parametric-cycloid.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-implicit-tangent" data-dim="2D">
+      <h3><span class="fnum">Figure 37</span>Implicit differentiation: the tangent to a curve F(x, y) = 0</h3>
+      <p>A curve given by F(x, y) = 0 need not be a graph, but it still has a tangent: the gradient (Fx, Fy) is perpendicular to it, so dy/dx = −Fx/Fy. Move the point along the curve.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:implicit">11.9 Implicit Differentiation</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/implicit-tangent.html?title=0" data-title="Implicit differentiation: the tangent to a curve F(x, y) = 0">Preview here</button> <a class="btn" href="../figures/implicit-tangent.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-linear-approximation" data-dim="2D" data-fixed="880">
+      <h3><span class="fnum">Figure 38</span>Linear approximation: dy versus Δy</h3>
+      <p>Shrink Δx and watch the tangent estimate dy follow the true change Δy; the error falls about four times each time Δx is halved. Three examples: x² + 1, √26 from √25, and sin θ ≈ θ.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c11-diff">11.10 Differentials and Linear Approximation</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/linear-approximation.html?title=0" data-title="Linear approximation: dy versus Δy">Preview here</button> <a class="btn" href="../figures/linear-approximation.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-differential-power-law" data-dim="2D">
+      <h3><span class="fnum">Figure 39</span>Differentials: how a small relative change passes through a power law</h3>
+      <p>If y = C·xⁿ, then dy/y = n·dx/x: the relative change of y is n times the relative change of x. The straight line is the differential; the curve is the exact change. They agree for small changes only.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c11-diff">11.10 Differentials and Linear Approximation</a> &middot; <a href="../../calculus.html#sec-11-11-2">11.11.2 Aviation: How Sensitive Are Stall Speed, Lift and Landing Distance?</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/differential-power-law.html?title=0" data-title="Differentials: how a small relative change passes through a power law">Preview here</button> <a class="btn" href="../figures/differential-power-law.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-vertical-speed-indicator" data-dim="2D">
+      <h3><span class="fnum">Figure 40</span>The altimeter and the vertical-speed indicator: the chain rule at work</h3>
+      <p>Pressure depends on height, p = p(h), and height depends on time, so dp/dt = p′(h)·dh/dt. The vertical-speed indicator senses dp/dt and divides by p′(h) (the inverse-function rule) to display the climb rate.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-11-11-1">11.11.1 Aviation: The Altimeter and the Vertical-Speed Indicator</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/vertical-speed-indicator.html?title=0" data-title="The altimeter and the vertical-speed indicator: the chain rule at work">Preview here</button> <a class="btn" href="../figures/vertical-speed-indicator.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec4"><span class="num">12</span> Applications of Derivatives <span class="cnt">(17)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-rolle-mvt" data-dim="2D">
+      <h3><span class="fnum">Figure 41</span>Rolle&#x27;s theorem and the Mean Value Theorem</h3>
+      <p>Drag the ends a and b of the chord. The Mean Value Theorem says that somewhere between them the tangent is parallel to the chord. When f(a) = f(b) the chord is horizontal and this is Rolle&#x27;s theorem.</p>
+      <p class="try"><b>Try:</b> Use x³ on [0, 2]: the tangent is parallel to the chord at c = 2/√3 ≈ 1.155.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:theory">12.1 Theoretical Foundations</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/rolle-mvt.html?title=0" data-title="Rolle&#x27;s theorem and the Mean Value Theorem">Preview here</button> <a class="btn" href="../figures/rolle-mvt.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-taylor-polynomials" data-dim="2D">
+      <h3><span class="fnum">Figure 42</span>Taylor polynomials: more terms, wider match</h3>
+      <p>The polynomial Tn (red) agrees with f (blue) near 0, and the match extends further as the degree n grows. For some functions it stops at a finite radius of convergence.</p>
+      <p class="try"><b>Try:</b> Raise n for sin x and watch the interval of agreement grow.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:taylor">12.2 Taylor Polynomials</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/taylor-polynomials.html?title=0" data-title="Taylor polynomials: more terms, wider match">Preview here</button> <a class="btn" href="../figures/taylor-polynomials.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-derivative-tests" data-dim="2D">
+      <h3><span class="fnum">Figure 43</span>Derivative tests: f, f′ and f″ side by side</h3>
+      <p>The sign of f′ tells where f rises or falls; the sign of f″ tells whether the graph bends up or down. Move the point t and read both signs, and see where the two tests agree or fail.</p>
+      <p class="try"><b>Try:</b> For the cubic, compare the first-derivative test and the second-derivative test at x = 0 and x = 4.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:mono">12.4 Monotonicity and Local Extrema</a> &middot; <a href="../../calculus.html#sec:concavity">12.5 Concavity and the Second Derivative Test</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/derivative-tests.html?title=0" data-title="Derivative tests: f, f′ and f″ side by side">Preview here</button> <a class="btn" href="../figures/derivative-tests.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-lhopital-ratio" data-dim="2D">
+      <h3><span class="fnum">Figure 44</span>L&#x27;Hôpital&#x27;s rule: the ratio of derivatives has the same limit</h3>
+      <p>Both f and g tend to 0 at a. Zoom in and compare the quotient f/g with the quotient of the derivatives f′/g′: both approach the same value.</p>
+      <p class="try"><b>Try:</b> Zoom in with sin x / x and watch the two ratios agree.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:lhopital">12.6 L’Hôpital’s Rule for Indeterminate Forms</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/lhopital-ratio.html?title=0" data-title="L&#x27;Hôpital&#x27;s rule: the ratio of derivatives has the same limit">Preview here</button> <a class="btn" href="../figures/lhopital-ratio.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-indeterminate-powers" data-dim="2D">
+      <h3><span class="fnum">Figure 45</span>Indeterminate powers: 1^∞ and 0⁰</h3>
+      <p>A power such as (1 + 1/x)^x or x^x cannot be decided from base and exponent alone. Taking the logarithm turns it into a quotient and L&#x27;Hôpital&#x27;s rule applies.</p>
+      <p class="try"><b>Try:</b> Slide x for (1 + 1/x)^x: the values climb slowly towards e ≈ 2.718.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-6-1">12.6.1 Other Indeterminate Forms</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/indeterminate-powers.html?title=0" data-title="Indeterminate powers: 1^∞ and 0⁰">Preview here</button> <a class="btn" href="../figures/indeterminate-powers.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-global-extrema-interval" data-dim="2D">
+      <h3><span class="fnum">Figure 46</span>Global extrema on a closed interval</h3>
+      <p>On [a, b] the largest and smallest values occur at the endpoints or at critical points inside. Drag the ends and watch which candidate wins.</p>
+      <p class="try"><b>Try:</b> For x³ − 3x² + 1 on [−1, 3] the maximum 1 is reached twice and the minimum −3 twice.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:global">12.7 Global (Absolute) Extrema and Optimization</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/global-extrema-interval.html?title=0" data-title="Global extrema on a closed interval">Preview here</button> <a class="btn" href="../figures/global-extrema-interval.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-open-box" data-dim="2D">
+      <h3><span class="fnum">Figure 47</span>Optimization: the open box</h3>
+      <p>Cut a square of side x from each corner of a square sheet and fold up the sides. The volume V(x) = x(L − 2x)² has one maximum.</p>
+      <p class="try"><b>Try:</b> Drag x and watch the base shrink while the height grows.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-7-1">12.7.1 Optimization: From Words to Calculus</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/open-box.html?title=0" data-title="Optimization: the open box">Preview here</button> <a class="btn" href="../figures/open-box.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-soup-can" data-dim="2D">
+      <h3><span class="fnum">Figure 48</span>Optimization: the minimum-material can</h3>
+      <p>A closed can of fixed volume uses the least metal when its height equals its diameter.</p>
+      <p class="try"><b>Try:</b> Slide r from small to large and watch h change to keep the volume.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-2">12.9.2 Design: The Soup Can</a> &middot; <a href="../../calculus.html#fig:can">Figure 12.18</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/soup-can.html?title=0" data-title="Optimization: the minimum-material can">Preview here</button> <a class="btn" href="../figures/soup-can.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-strongest-beam" data-dim="2D">
+      <h3><span class="fnum">Figure 49</span>Optimization: the strongest beam from a round log</h3>
+      <p>Strength is proportional to w·d². With the corners of the beam on the circle, find the width that maximizes it.</p>
+      <p class="try"><b>Try:</b> Move w and watch the beam turn from a tall plank into a flat board.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-1">12.9.1 Design: The Strongest Beam from a Round Log</a> &middot; <a href="../../calculus.html#fig:beam">Figure 12.17</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/strongest-beam.html?title=0" data-title="Optimization: the strongest beam from a round log">Preview here</button> <a class="btn" href="../figures/strongest-beam.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-snell-fermat" data-dim="2D">
+      <h3><span class="fnum">Figure 50</span>Fermat&#x27;s principle and Snell&#x27;s law</h3>
+      <p>Light crosses the interface at the point that makes the travel time T(x) smallest. At that point sin θ₁ / v₁ = sin θ₂ / v₂.</p>
+      <p class="try"><b>Try:</b> Drag the crossing point and watch T(x).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-3">12.9.3 Optics: Fermat’s Principle and Snell’s Law</a> &middot; <a href="../../calculus.html#fig:snell">Figure 12.19</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/snell-fermat.html?title=0" data-title="Fermat&#x27;s principle and Snell&#x27;s law">Preview here</button> <a class="btn" href="../figures/snell-fermat.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-max-power-transfer" data-dim="2D">
+      <h3><span class="fnum">Figure 51</span>Maximum power transfer</h3>
+      <p>A source with internal resistance r drives a load R. The power in the load is largest when R = r, but the efficiency is then only 50 %.</p>
+      <p class="try"><b>Try:</b> Slide R across r and see the maximum of P.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-4">12.9.4 Circuits: Maximum Power Transfer</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/max-power-transfer.html?title=0" data-title="Maximum power transfer">Preview here</button> <a class="btn" href="../figures/max-power-transfer.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-ladder-related-rates" data-dim="2D">
+      <h3><span class="fnum">Figure 52</span>Related rates: the sliding ladder</h3>
+      <p>The foot of a 5 m ladder moves away from the wall at a constant speed. The speed of the top follows from x² + y² = 25 and grows without bound near the ground.</p>
+      <p class="try"><b>Try:</b> Press Play and watch the top speed curve.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-5">12.9.5 Related Rates</a> &middot; <a href="../../calculus.html#fig:ladder">Figure 12.20</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/ladder-related-rates.html?title=0" data-title="Related rates: the sliding ladder">Preview here</button> <a class="btn" href="../figures/ladder-related-rates.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-newton-method" data-dim="2D">
+      <h3><span class="fnum">Figure 53</span>Newton&#x27;s method: tangents that find roots</h3>
+      <p>Replace the curve by its tangent at the current guess, and take the point where the tangent crosses the axis as the next guess.</p>
+      <p class="try"><b>Try:</b> Start with x² − 2 at x₀ = 2.5 and increase the number of steps.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-6">12.9.6 Numerical Engineering: Newton’s Method</a> &middot; <a href="../../calculus.html#fig:newton">Figure 12.21</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/newton-method.html?title=0" data-title="Newton&#x27;s method: tangents that find roots">Preview here</button> <a class="btn" href="../figures/newton-method.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-relativistic-ke" data-dim="2D">
+      <h3><span class="fnum">Figure 54</span>Relativistic kinetic energy and its Taylor polynomials</h3>
+      <p>The exact kinetic energy (γ − 1)mc² begins with Newton&#x27;s ½mv². The next Taylor terms are the relativistic corrections.</p>
+      <p class="try"><b>Try:</b> Find β where the Newtonian error reaches 5 %.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-7">12.9.7 Relativity: Taylor Polynomials</a> &middot; <a href="../../calculus.html#fig:relativity">Figure 12.22</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/relativistic-ke.html?title=0" data-title="Relativistic kinetic energy and its Taylor polynomials">Preview here</button> <a class="btn" href="../figures/relativistic-ke.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-projectile-range" data-dim="2D">
+      <h3><span class="fnum">Figure 55</span>Projectile: the angle of maximum range</h3>
+      <p>The range R(α) = v₀² sin 2α / g has a single maximum at 45°. Complementary angles give the same range.</p>
+      <p class="try"><b>Try:</b> Sweep α and read R′ ∝ cos 2α.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-8">12.9.8 Optimization in Physics: Maximum Range of a Projectile</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/projectile-range.html?title=0" data-title="Projectile: the angle of maximum range">Preview here</button> <a class="btn" href="../figures/projectile-range.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-kinematics-jerk" data-dim="2D">
+      <h3><span class="fnum">Figure 56</span>Position, velocity, acceleration and jerk</h3>
+      <p>Each graph is the slope of the one above it: v = s′, a = v′, j = a′. Move the time and read all four values.</p>
+      <p class="try"><b>Try:</b> For the takeoff roll watch a fall while v still rises.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-12-9-9">12.9.9 Kinematics: Velocity, Acceleration and Jerk</a> &middot; <a href="../../calculus.html#fig:position-velocity-acceleration-jerk">Figure 12.23</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/kinematics-jerk.html?title=0" data-title="Position, velocity, acceleration and jerk">Preview here</button> <a class="btn" href="../figures/kinematics-jerk.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-curve-sketching-asymptotes" data-dim="2D">
+      <h3><span class="fnum">Figure 57</span>Curve sketching: asymptotes and holes</h3>
+      <p>Trace a point along the graph and watch its distance to the asymptote. Vertical asymptotes are where the function blows up; a hole is a removable discontinuity.</p>
+      <p class="try"><b>Try:</b> For x²/(x−1) zoom out: the curve follows the line y = x + 1.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:sketch">12.8 Guidelines for Sketching the Graph of a Function</a> &middot; <a href="../../calculus.html#sec-12-8-1">12.8.1 Asymptotes</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/curve-sketching-asymptotes.html?title=0" data-title="Curve sketching: asymptotes and holes">Preview here</button> <a class="btn" href="../figures/curve-sketching-asymptotes.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec5"><span class="num">13</span> Indefinite Integrals <span class="cnt">(3)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-antiderivative-slope-field" data-dim="2D">
+      <h3><span class="fnum">Figure 58</span>Antiderivatives as a family of curves: slope field</h3>
+      <p>At every point the short segment has slope f(x). An antiderivative is a curve that follows the segments, and all of them differ by a vertical shift. Choose f, slide the constant C, or click a point to pick the curve through it.</p>
+      <p class="try"><b>Try:</b> Click different points for f(x) = x: each click selects the one parabola through that point.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c13-anti">13.1 Antiderivatives and the Indefinite Integral</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/antiderivative-slope-field.html?title=0" data-title="Antiderivatives as a family of curves: slope field">Preview here</button> <a class="btn" href="../figures/antiderivative-slope-field.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-substitution-strips" data-dim="2D">
+      <h3><span class="fnum">Figure 59</span>Substitution: the same area in x and in u</h3>
+      <p>Cut the interval into strips. In the x-picture the integrand is f(g(x))·g′(x); in the u-picture it is f(u) over the stretched strips. Each pair of strips has the same area, which is why substitution works.</p>
+      <p class="try"><b>Try:</b> Move the highlighted strip and watch Δu/Δx follow g′(x).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c13-subst">13.2 Integration by Substitution</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/substitution-strips.html?title=0" data-title="Substitution: the same area in x and in u">Preview here</button> <a class="btn" href="../figures/substitution-strips.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-parts-rectangle" data-dim="2D">
+      <h3><span class="fnum">Figure 60</span>Integration by parts as a rectangle</h3>
+      <p>Along a curve v = φ(u), the area under the curve (∫v du) and the area to its left (∫u dv) together fill the rectangle of area uv. That picture is the formula for integration by parts.</p>
+      <p class="try"><b>Try:</b> Move u and check that the two coloured areas always add up to u·v.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c13-parts">13.3 Integration by Parts</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/parts-rectangle.html?title=0" data-title="Integration by parts as a rectangle">Preview here</button> <a class="btn" href="../figures/parts-rectangle.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec6"><span class="num">14</span> Integration of Rational Functions <span class="cnt">(1)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-partial-fractions-sum" data-dim="2D">
+      <h3><span class="fnum">Figure 61</span>Partial fractions: find A, B (and C) by matching curves</h3>
+      <p>A rational function is the sum of simple fractions. Adjust the coefficients until the sum (blue) lies on top of the target (grey) and the gap curve below is flat at zero.</p>
+      <p class="try"><b>Try:</b> Start with the distinct-factors case and tune A until the curves agree near x = 1, then B near x = −2.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:c14-decomp">14.2 The Partial-Fraction Decomposition</a> &middot; <a href="../../calculus.html#sec:c14-coeffs">14.2.3 Finding the Coefficients</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/partial-fractions-sum.html?title=0" data-title="Partial fractions: find A, B (and C) by matching curves">Preview here</button> <a class="btn" href="../figures/partial-fractions-sum.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec7"><span class="num">15</span> Integrals of Trigonometric Functions <span class="cnt">(3)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-weierstrass-circle" data-dim="2D">
+      <h3><span class="fnum">Figure 62</span>The Weierstrass substitution t = tan(x/2)</h3>
+      <p>The line from A(−1, 0) through the point at angle x meets the y-axis at height t = tan(x/2). Read sin x, cos x and dx as rational functions of t.</p>
+      <p class="try"><b>Try:</b> Drag the point around the circle and compare sin x with 2t/(1+t²).</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:trg-weierstrass">15.5 The Weierstrass Substitution</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/weierstrass-circle.html?title=0" data-title="The Weierstrass substitution t = tan(x/2)">Preview here</button> <a class="btn" href="../figures/weierstrass-circle.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-sin-power-area" data-dim="2D">
+      <h3><span class="fnum">Figure 63</span>Powers of sine: the reduction formula</h3>
+      <p>Raise sin x to the power n and look at the area on [0, π]. Going from n − 2 to n multiplies the area by (n − 1)/n.</p>
+      <p class="try"><b>Try:</b> Step n through 2, 3, 4, … and check the ratio I(n)/I(n−2) = (n−1)/n.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:trg-powers">15.2 Powers of Sine and Cosine</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/sin-power-area.html?title=0" data-title="Powers of sine: the reduction formula">Preview here</button> <a class="btn" href="../figures/sin-power-area.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-product-to-sum-orthogonality" data-dim="2D">
+      <h3><span class="fnum">Figure 64</span>Products of sines and cosines: why they integrate to zero</h3>
+      <p>A product such as sin ax · sin bx is a sum of two pure oscillations, and each oscillation integrates to 0 over a full period.</p>
+      <p class="try"><b>Try:</b> Set a = b and see the one case with non-zero area.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:trg-p2s">15.4 Products of Sines and Cosines: Product-to-Sum</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/product-to-sum-orthogonality.html?title=0" data-title="Products of sines and cosines: why they integrate to zero">Preview here</button> <a class="btn" href="../figures/product-to-sum-orthogonality.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec8"><span class="num">16</span> Definite Integral and Applications <span class="cnt">(9)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-riemann-sums" data-dim="2D">
+      <h3><span class="fnum">Figure 65</span>Riemann sums: left, right, midpoint, trapezoid</h3>
+      <p>Split [a, b] into n pieces and add up the areas of the rectangles (or trapezoids). Watch the four sums close in on the integral as n grows.</p>
+      <p class="try"><b>Try:</b> Start with n = 5 on x² and compare left and right sums with the exact 8/3.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-16-1-1">16.1.1 Riemann Sums</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/riemann-sums.html?title=0" data-title="Riemann sums: left, right, midpoint, trapezoid">Preview here</button> <a class="btn" href="../figures/riemann-sums.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-ftc-accumulation" data-dim="2D">
+      <h3><span class="fnum">Figure 66</span>Fundamental Theorem: the area function and its slope</h3>
+      <p>Slide x and watch the area A(x) grow under f (top) while its graph is drawn below. The slope of A at x is exactly f(x). Includes e^(−x²), whose antiderivative is not elementary.</p>
+      <p class="try"><b>Try:</b> With sin x, move x past π: f turns negative and A starts to decrease.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-ftc">16.2 The Fundamental Theorem of Calculus</a> &middot; <a href="../../calculus.html#sec:nonelementary">13.4 Non-elementary Integrals</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/ftc-accumulation.html?title=0" data-title="Fundamental Theorem: the area function and its slope">Preview here</button> <a class="btn" href="../figures/ftc-accumulation.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-improper-integral-p" data-dim="2D">
+      <h3><span class="fnum">Figure 67</span>Improper integrals: when does the area stay finite?</h3>
+      <p>The integral of x^(−p) over [1, ∞) or near 0 is a limit. Move p and the limit point and see which side of p = 1 converges.</p>
+      <p class="try"><b>Try:</b> Set p = 1 and push t to 10⁴: the integral keeps growing, like ln t.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-improper">16.3 Improper Integrals</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/improper-integral-p.html?title=0" data-title="Improper integrals: when does the area stay finite?">Preview here</button> <a class="btn" href="../figures/improper-integral-p.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-strips-between-curves" data-dim="2D">
+      <h3><span class="fnum">Figure 68</span>Area between curves: vertical or horizontal strips</h3>
+      <p>Choose the direction of the strips and see how many integrals are needed. Where the boundary changes, one integral becomes two.</p>
+      <p class="try"><b>Try:</b> Region A: compare the number of integrals for vertical and horizontal strips.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec-16-4-1">16.4.1 Area Between Two Curves</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/strips-between-curves.html?title=0" data-title="Area between curves: vertical or horizontal strips">Preview here</button> <a class="btn" href="../figures/strips-between-curves.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-arc-length-polyline" data-dim="2D">
+      <h3><span class="fnum">Figure 69</span>Arc length: from polygons to the integral</h3>
+      <p>Approximate the curve by n straight segments. Each segment has length Δs = √(Δx² + Δy²); the total converges to the arc length.</p>
+      <p class="try"><b>Try:</b> Use the semicircle: the polygon length approaches π from below.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-arc">16.5 Arc Length</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/arc-length-polyline.html?title=0" data-title="Arc length: from polygons to the integral">Preview here</button> <a class="btn" href="../figures/arc-length-polyline.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-revolution-3d" data-dim="3D">
+      <h3><span class="fnum">Figure 70</span>Volumes of revolution: washers and shells<span class="dim" title="Rotate it by dragging">3D</span></h3>
+      <p>Rotate the solid, cut it into n slices and see how the slice volumes add up to the integral. Discs and washers revolve about the x-axis; shells revolve about the y-axis.</p>
+      <p class="try"><b>Try:</b> Increase n and watch the sum of slice volumes approach the exact volume.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-volume">16.6 Volumes</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/revolution-3d.html?title=0" data-title="Volumes of revolution: washers and shells">Preview here</button> <a class="btn" href="../figures/revolution-3d.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-average-rms" data-dim="2D">
+      <h3><span class="fnum">Figure 71</span>Average value and RMS value</h3>
+      <p>The mean-value rectangle has the same area as the region under v. Doing the same for v² and taking the square root gives the RMS value used for AC power.</p>
+      <p class="try"><b>Try:</b> For the sine over one period: average 0, RMS = V₀/√2.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-rms">16.7.2 Average and RMS Values</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/average-rms.html?title=0" data-title="Average value and RMS value">Preview here</button> <a class="btn" href="../figures/average-rms.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-takeoff-roll" data-dim="2D">
+      <h3><span class="fnum">Figure 72</span>Takeoff roll: distance is the area under the speed curve</h3>
+      <p>v(t) = 70(1 − e^(−t/20)) m/s. The shaded area up to the liftoff time is the ground roll; the slope of v is the acceleration, which gives the net force.</p>
+      <p class="try"><b>Try:</b> Press Play with liftoff speed 60 m/s: T ≈ 38.9 s and s ≈ 1524 m.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-work">16.7.1 Work and Energy</a> &middot; <a href="../../calculus.html#fig:int-takeoff">Figure 16.8</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/takeoff-roll.html?title=0" data-title="Takeoff roll: distance is the area under the speed curve">Preview here</button> <a class="btn" href="../figures/takeoff-roll.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-lift-distribution" data-dim="2D">
+      <h3><span class="fnum">Figure 73</span>Lift distribution, centre of pressure and root moment</h3>
+      <p>The resultant of a distributed load acts at ȳ = ∫y·w dy / ∫w dy. For the same total lift, the shape of the distribution changes the bending moment at the root.</p>
+      <p class="try"><b>Try:</b> With the same total F, compare elliptic and uniform: ȳ = 0.424 s against 0.5 s.</p>
+      <p class="where">Related in the notes: <a href="../../calculus.html#sec:int-com">16.7.3 Centre of Mass, Centroid and Centre of Pressure</a> &middot; <a href="../../calculus.html#fig:int-wing">Figure 16.10</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="../figures/lift-distribution.html?title=0" data-title="Lift distribution, centre of pressure and root moment">Preview here</button> <a class="btn" href="../figures/lift-distribution.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+</main>
+
+<footer>
+  <p><a href="../../calculus.html">← Back to the Calculus notes</a> · <a href="../index.html">Linear Algebra tools</a> · <a href="../analytic-geometry/index.html">Analytic Geometry tools</a> · <a href="../../index.html">Home</a></p>
+  <p class="license">© 2026 Kaveh Eftekharinasab, Higher Mathematics Department, Kyiv Aviation Institute. Licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener">CC BY-SA 4.0</a>: you may share and adapt this material with attribution, under the same license.</p>
+</footer>
+<script src="../figures/assets/kai-host.js"></script>
+<script>
+document.querySelectorAll('.fprev').forEach(function(b){
+  b.addEventListener('click',function(){
+    var card=b.closest('.fcard'), box=card.querySelector('.fbox');
+    if(box.firstChild){box.innerHTML='';b.textContent='Preview here';card.classList.remove('open');return;}
+    var f=document.createElement('iframe'); f.src=b.dataset.src; f.title=b.dataset.title; f.loading='lazy'; f.height=480; if(card.dataset.fixed){f.style.height=card.dataset.fixed+'px';}
+    box.appendChild(f); b.textContent='Close preview'; card.classList.add('open');
+  });
+});
+
+</script>
+<script>/* mfe-theme-ui */
+(function(){
+  var K="mfe-theme",root=document.documentElement,btns=[].slice.call(document.querySelectorAll("[data-theme-set]"));
+  var COL={light:"#F5F6FB",dark:"#0F1226"};
+  function stored(){try{var t=localStorage.getItem(K);return t==="light"||t==="dark"?t:"auto"}catch(e){return root.getAttribute("data-theme")||"auto"}}
+  function show(t){
+    if(t==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
+    btns.forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-set")===t))});
+    [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'),function(m){
+      if(!m.hasAttribute("data-orig"))m.setAttribute("data-orig",m.getAttribute("content"));
+      m.setAttribute("content",t==="auto"?m.getAttribute("data-orig"):COL[t]);});
+    [].forEach.call(document.querySelectorAll("iframe"),function(f){try{f.contentWindow.postMessage({kai:"theme",theme:t},"*")}catch(e){}});
+  }
+  function choose(t){try{if(t==="auto")localStorage.removeItem(K);else localStorage.setItem(K,t)}catch(e){}show(t)}
+  btns.forEach(function(b){b.addEventListener("click",function(){choose(b.getAttribute("data-theme-set"))})});
+  window.addEventListener("storage",function(e){if(e.key===K||e.key===null)show(stored())});
+  root.classList.add("theme-ui");
+  show(stored());
+})();
+</script>
+</body>
+</html>

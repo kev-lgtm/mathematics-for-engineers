@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oscillating limits — dynamic visualization</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --ok:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1240px,100%);
+    height:min(840px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 360px;
+    gap:16px;
+  }
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  .verdict{
+    position:absolute;top:12px;right:16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+    padding:4px 10px;border-radius:20px;
+    backdrop-filter:blur(6px);
+  }
+  .verdict.no{background:rgba(251,113,133,.14);color:#fda4af;border:1px solid rgba(251,113,133,.4)}
+  .verdict.ok{background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.42)}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.62);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:9px;height:9px}
+  .legend .circ{background:var(--left);border-radius:50%;box-shadow:0 0 9px var(--left)}
+  .legend .diam{background:var(--right);transform:rotate(45deg);box-shadow:0 0 9px var(--right)}
+
+  .panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:7px 11px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .mini-wrap{
+    position:relative;height:152px;flex:none;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    overflow:hidden;
+  }
+  .mini-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.62;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:8px 11px;color:#a9b8cd;flex:none;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .t{color:#fcd34d}
+  .readout .note{margin-top:4px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:80px;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:56vh;min-height:330px}
+    .table-wrap{max-height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="fname" id="fname"></div>
+    <div class="verdict" id="verdict">no limit</div>
+    <div class="legend">
+      <span><i class="circ"></i>x → a⁻</span>
+      <span><i class="diam"></i>x → a⁺</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <header>
+      <h1>When limits fail to exist</h1>
+      <p>Oscillating functions near <span class="hl">x = a</span> that never settle</p>
+    </header>
+
+    <div class="funcs" id="funcs"></div>
+
+    <div class="row">
+      <button class="btn primary" id="play">❚❚ Pause</button>
+      <button class="btn" id="reset">↺ Restart</button>
+    </div>
+
+    <div class="slider-wrap">
+      <label><span>STEP  n</span><span id="stepOut">0.00</span></label>
+      <input id="scrub" type="range" min="0" max="12" step="0.01" value="0">
+    </div>
+
+    <div class="mini-wrap"><canvas id="mini"></canvas></div>
+
+    <div class="readout">
+      <div>d = <b id="ro-d">—</b></div>
+      <div><span class="l">left</span>  x = <b id="ro-xl">—</b> &nbsp; f(x) = <b id="ro-yl">—</b></div>
+      <div><span class="r">right</span> x = <b id="ro-xr">—</b> &nbsp; f(x) = <b id="ro-yr">—</b></div>
+      <div>range so far: [<b id="ro-lo">—</b>, <b id="ro-hi">—</b>]</div>
+      <div class="note" id="ro-note"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>n</th><th>x → a⁻</th><th>f(x)</th><th>x → a⁺</th><th>f(x)</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ======================= CONFIG ======================= */
+  const N_STEPS  = 12;
+  const STEP_DUR = 0.55;
+
+  const FUNCS = [
+    {
+      id:'sin1x',
+      label:'f(x) = sin(1/x)',
+      sub:'x → 0  ·  no limit (bounded oscillation)',
+      f: x => x === 0 ? NaN : Math.sin(1/x),
+      a: 0, L: null, hasLimit: false,
+      xr:[-0.8, 0.8], yr:[-1.45, 1.45],
+      d0: 0.75,
+      envelope: 1
+    },
+    {
+      id:'cos1x',
+      label:'f(x) = cos(1/x)',
+      sub:'x → 0  ·  no limit (both sides agree, still no limit)',
+      f: x => x === 0 ? NaN : Math.cos(1/x),
+      a: 0, L: null, hasLimit: false,
+      xr:[-0.8, 0.8], yr:[-1.45, 1.45],
+      d0: 0.75,
+      envelope: 1
+    },
+    {
+      id:'xs1x',
+      label:'f(x) = x · sin(1/x)',
+      sub:'x → 0  ·  limit = 0  (squeeze theorem)',
+      f: x => x === 0 ? 0 : x * Math.sin(1/x),
+      a: 0, L: 0, hasLimit: true,
+      xr:[-0.8, 0.8], yr:[-0.55, 0.55],
+      d0: 0.75,
+      envelope: null
+    },
+    {
+      id:'unb',
+      label:'f(x) = sin(1/x) / x',
+      sub:'x → 0  ·  no limit (unbounded)',
+      f: x => x === 0 ? NaN : Math.sin(1/x) / x,
+      a: 0, L: null, hasLimit: false,
+      xr:[-0.45, 0.45], yr:[-9, 9],
+      d0: 0.4,
+      envelope: null
+    }
+  ];
+
+  /* ======================= STATE ======================= */
+  let cfg      = FUNCS[0];
+  let step     = 0;
+  let playing  = true;
+  let ended    = false;
+  let records  = [];
+  let lastN    = -1;
+
+  let W=0,H=0,DPR=1,mW=0,mH=0;
+  let lastT = performance.now();
+
+  const canvas  = document.getElementById('c');
+  const ctx     = canvas.getContext('2d');
+  const mini    = document.getElementById('mini');
+  const mctx    = mini.getContext('2d');
+  const stage   = document.querySelector('.stage');
+  const miniWrap= document.querySelector('.mini-wrap');
+
+  const PAD = { l: 56, r: 26, t: 52, b: 48 };
+
+  /* ======================= GEOMETRY ======================= */
+  const plotW = () => Math.max(10, W - PAD.l - PAD.r);
+  const plotH = () => Math.max(10, H - PAD.t - PAD.b);
+  const X    = x  => PAD.l + (x - cfg.xr[0]) / (cfg.xr[1] - cfg.xr[0]) * plotW();
+  const Y    = y  => PAD.t + plotH() - (y - cfg.yr[0]) / (cfg.yr[1] - cfg.yr[0]) * plotH();
+  const invX = px => cfg.xr[0] + (px - PAD.l) / plotW() * (cfg.xr[1] - cfg.xr[0]);
+
+  const dAt = n => cfg.d0 * Math.pow(0.5, n);
+
+  /* ======================= HELPERS ======================= */
+  function niceStep(span, target){
+    const raw = span / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n   = raw / mag;
+    const s   = n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10;
+    return s * mag;
+  }
+  const fmtTick = v => {
+    if (Math.abs(v) < 1e-9) return '0';
+    if (Math.abs(v) >= 1000) return v.toExponential(0);
+    return String(parseFloat(v.toFixed(4)));
+  };
+  const fmt = v => {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (v === 0) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e5 || a < 1e-4) return v.toExponential(2);
+    return String(parseFloat(v.toPrecision(5)));
+  };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+  function markCircle(c, px, py, r){
+    c.beginPath();
+    c.arc(px, py, r, 0, Math.PI*2);
+    c.fill();
+  }
+  function markDiamond(c, px, py, r){
+    c.beginPath();
+    c.moveTo(px, py - r);
+    c.lineTo(px + r, py);
+    c.lineTo(px, py + r);
+    c.lineTo(px - r, py);
+    c.closePath();
+    c.fill();
+  }
+  function dotCircle(px, py, color, r, alpha, glow){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow){ ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.fillStyle = color;
+    markCircle(ctx, px, py, r);
+    ctx.restore();
+  }
+  function dotDiamond(px, py, color, r, alpha, glow){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow){ ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.fillStyle = color;
+    markDiamond(ctx, px, py, r);
+    ctx.restore();
+  }
+  function arrowHead(x, y, ang, color, size, alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size*Math.cos(ang - 0.45), y - size*Math.sin(ang - 0.45));
+    ctx.lineTo(x - size*Math.cos(ang + 0.45), y - size*Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ======================= RESIZE ======================= */
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width);
+    H = Math.max(260, r.height);
+    canvas.width  = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const mr = miniWrap.getBoundingClientRect();
+    mW = Math.max(140, mr.width);
+    mH = Math.max(80,  mr.height);
+    mini.width  = Math.round(mW * DPR);
+    mini.height = Math.round(mH * DPR);
+    mctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  /* ======================= MAIN CANVAS ======================= */
+  function clipPlot(){
+    ctx.beginPath();
+    ctx.rect(PAD.l, PAD.t, plotW(), plotH());
+    ctx.clip();
+  }
+
+  function drawGrid(){
+    const [x0,x1] = cfg.xr, [y0,y1] = cfg.yr;
+    const sx = niceStep(x1 - x0, 8), sy = niceStep(y1 - y0, 6);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(148,163,184,0.085)';
+    ctx.beginPath();
+    const i0 = Math.ceil(x0/sx), i1 = Math.floor(x1/sx);
+    for (let i=i0;i<=i1;i++){
+      const px = Math.round(X(i*sx)) + 0.5;
+      ctx.moveTo(px, PAD.t); ctx.lineTo(px, PAD.t + plotH());
+    }
+    const j0 = Math.ceil(y0/sy), j1 = Math.floor(y1/sy);
+    for (let j=j0;j<=j1;j++){
+      const py = Math.round(Y(j*sy)) + 0.5;
+      ctx.moveTo(PAD.l, py); ctx.lineTo(PAD.l + plotW(), py);
+    }
+    ctx.stroke();
+
+    ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = 'rgba(148,163,184,0.5)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let i=i0;i<=i1;i++){
+      if (i === 0) continue;
+      ctx.fillText(fmtTick(i*sx), X(i*sx), PAD.t + plotH() + 8);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let j=j0;j<=j1;j++){
+      if (j === 0) continue;
+      ctx.fillText(fmtTick(j*sy), PAD.l - 9, Y(j*sy));
+    }
+  }
+
+  function drawAxes(){
+    const [x0,x1] = cfg.xr, [y0,y1] = cfg.yr;
+    ctx.strokeStyle = 'rgba(148,163,184,0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (y0 <= 0 && y1 >= 0){
+      const py = Math.round(Y(0)) + 0.5;
+      ctx.moveTo(PAD.l, py); ctx.lineTo(PAD.l + plotW(), py);
+    }
+    if (x0 <= 0 && x1 >= 0){
+      const px = Math.round(X(0)) + 0.5;
+      ctx.moveTo(px, PAD.t); ctx.lineTo(px, PAD.t + plotH());
+    }
+    ctx.stroke();
+
+    ctx.font = 'italic 12px ui-serif, Georgia, serif';
+    ctx.fillStyle = 'rgba(148,163,184,0.6)';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('x', PAD.l + plotW() - 4, PAD.t + plotH() - 18);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('y', PAD.l + 6, PAD.t + 2);
+  }
+
+  function drawEnvelope(){
+    if (!cfg.envelope) return;
+    ctx.save();
+    ctx.setLineDash([5,5]);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(251,191,36,0.38)';
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, Y( cfg.envelope));
+    ctx.lineTo(PAD.l + plotW(), Y( cfg.envelope));
+    ctx.moveTo(PAD.l, Y(-cfg.envelope));
+    ctx.lineTo(PAD.l + plotW(), Y(-cfg.envelope));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(251,191,36,0.75)';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText('+1', PAD.l + 6, Y( cfg.envelope) - 3);
+    ctx.textBaseline = 'top';
+    ctx.fillText('−1', PAD.l + 6, Y(-cfg.envelope) + 3);
+    ctx.restore();
+  }
+
+  function drawTargetLine(){
+    ctx.save();
+    ctx.setLineDash([5,6]);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = cfg.hasLimit
+      ? 'rgba(251,191,36,0.4)'
+      : 'rgba(251,113,133,0.36)';
+    ctx.beginPath();
+    ctx.moveTo(X(cfg.a), PAD.t);
+    ctx.lineTo(X(cfg.a), PAD.t + plotH());
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = 'italic 12.5px ui-serif, Georgia, serif';
+    ctx.fillStyle = cfg.hasLimit ? 'rgba(251,191,36,0.9)' : 'rgba(251,113,133,0.9)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('a', X(cfg.a), PAD.t + plotH() + 24);
+  }
+
+  function drawLimitLine(){
+    if (!cfg.hasLimit) return;
+    ctx.save();
+    ctx.setLineDash([5,6]);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(251,191,36,0.42)';
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, Y(cfg.L));
+    ctx.lineTo(PAD.l + plotW(), Y(cfg.L));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(251,191,36,0.85)';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText('L = ' + fmt(cfg.L), PAD.l + 6, Y(cfg.L) - 3);
+  }
+
+  function drawCurve(){
+    ctx.save();
+    clipPlot();
+    ctx.beginPath();
+    const steps = Math.max(2000, Math.round(plotW() * 4));
+    let started = false;
+    for (let i = 0; i <= steps; i++){
+      const px = PAD.l + (i/steps) * plotW();
+      const x  = invX(px);
+      const y  = cfg.f(x);
+      if (!isFinite(y)){ started = false; continue; }
+      const py = Y(y);
+      if (!started){ ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = 'rgba(147,197,253,0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(96,165,250,0.45)';
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGhosts(){
+    const maxN = Math.min(Math.floor(step + 1e-9), N_STEPS);
+    for (let n = 0; n < maxN; n++){
+      const alpha = 0.55 * Math.pow(0.78, maxN - n);
+      if (alpha < 0.03) continue;
+      const d = dAt(n);
+      const yL = cfg.f(cfg.a - d);
+      const yR = cfg.f(cfg.a + d);
+      if (isFinite(yL)) dotCircle (X(cfg.a - d), Y(yL), '#38bdf8', 2.8, alpha, 0);
+      if (isFinite(yR)) dotDiamond(X(cfg.a + d), Y(yR), '#fb7185', 2.8, alpha, 0);
+    }
+  }
+
+  function drawGuides(xQ, yQ, color, isDiamond){
+    const yP = cfg.f(cfg.a);
+    ctx.save();
+    clipPlot();
+    ctx.setLineDash([4,5]);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(X(cfg.a), Y(yP));
+    ctx.lineTo(X(xQ), Y(yP));
+    ctx.lineTo(X(xQ), Y(yQ));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCurrentPoints(){
+    const { a } = cfg;
+    const h = dAt(step);
+    const yP = cfg.f(a);
+    const yL = cfg.f(a - h);
+    const yR = cfg.f(a + h);
+
+    if (isFinite(yL)) drawGuides(a - h, yL, 'rgba(56,189,248,0.7)', false);
+    if (isFinite(yR)) drawGuides(a + h, yR, 'rgba(251,113,133,0.7)', true);
+
+    // guides from dots to axes
+    ctx.save();
+    ctx.setLineDash([3,5]);
+    ctx.lineWidth = 1;
+    if (isFinite(yL)){
+      ctx.strokeStyle = 'rgba(56,189,248,0.4)';
+      ctx.beginPath();
+      ctx.moveTo(X(a-h), Y(yL)); ctx.lineTo(X(a-h), PAD.t + plotH());
+      ctx.moveTo(X(a-h), Y(yL)); ctx.lineTo(PAD.l, Y(yL));
+      ctx.stroke();
+      dotCircle(PAD.l, Y(yL), '#38bdf8', 3.3, 0.9, 8);
+    }
+    if (isFinite(yR)){
+      ctx.strokeStyle = 'rgba(251,113,133,0.4)';
+      ctx.beginPath();
+      ctx.moveTo(X(a+h), Y(yR)); ctx.lineTo(X(a+h), PAD.t + plotH());
+      ctx.moveTo(X(a+h), Y(yR)); ctx.lineTo(PAD.l, Y(yR));
+      ctx.stroke();
+      dotDiamond(PAD.l, Y(yR), '#fb7185', 3.3, 0.9, 8);
+    }
+    ctx.restore();
+
+    // anchor at (a, ?) — the "hole"
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(X(a), Y(cfg.hasLimit ? cfg.L : 0), 5.5, 0, Math.PI*2);
+    ctx.fillStyle = '#0a1020';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = cfg.hasLimit ? '#fbbf24' : 'rgba(251,113,133,0.75)';
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+
+    // the moving points
+    if (isFinite(yL)) dotCircle (X(a-h), Y(yL), '#38bdf8', 7, 1, 22);
+    if (isFinite(yR)) dotDiamond(X(a+h), Y(yR), '#fb7185', 7, 1, 22);
+  }
+
+  function drawPulseArrows(now){
+    const axY = (cfg.yr[0] <= 0 && cfg.yr[1] >= 0) ? Y(0) : PAD.t + plotH() - 2;
+    const px  = X(cfg.a);
+    const phase = (now / 1300) % 1;
+    const off = 34 + 58 * phase;
+    const alpha = 0.85 * (1 - phase * 0.72);
+
+    arrowHead(px - off, axY, 0,       '#38bdf8', 8, alpha);
+    arrowHead(px + off, axY, Math.PI, '#fb7185', 8, alpha);
+  }
+
+  function drawMain(now){
+    ctx.clearRect(0, 0, W, H);
+    drawGrid();
+    drawEnvelope();
+    drawAxes();
+    drawTargetLine();
+    drawLimitLine();
+    drawCurve();
+    drawGhosts();
+    drawCurrentPoints();
+    drawPulseArrows(now);
+  }
+
+  /* ======================= MINI CHART ======================= */
+  function drawMini(){
+    mctx.clearRect(0, 0, mW, mH);
+    const pad = { l: 40, r: 12, t: 24, b: 20 };
+    const pw = mW - pad.l - pad.r;
+    const ph = mH - pad.t - pad.b;
+
+    mctx.fillStyle = 'rgba(8,13,24,0.55)';
+    mctx.fillRect(0, 0, mW, mH);
+
+    if (!records.length) return;
+
+    const vals = [];
+    for (const r of records){
+      if (isFinite(r.yL)) vals.push(r.yL);
+      if (isFinite(r.yR)) vals.push(r.yR);
+    }
+    if (cfg.hasLimit) vals.push(cfg.L);
+    if (!vals.length) return;
+
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 1e-9){ hi = lo + 1; lo -= 1; }
+    const padv = (hi - lo) * 0.16;
+    lo -= padv; hi += padv;
+
+    const mx = n => pad.l + (n / N_STEPS) * pw;
+    const my = v => pad.t + ph - (v - lo) / (hi - lo) * ph;
+
+    // frame + grid
+    mctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    mctx.lineWidth = 1;
+    mctx.beginPath();
+    mctx.moveTo(pad.l + 0.5, pad.t);
+    mctx.lineTo(pad.l + 0.5, pad.t + ph + 0.5);
+    mctx.lineTo(pad.l + pw, pad.t + ph + 0.5);
+    mctx.stroke();
+
+    // zero line
+    if (lo <= 0 && hi >= 0){
+      mctx.save();
+      mctx.setLineDash([3,4]);
+      mctx.strokeStyle = 'rgba(148,163,184,0.3)';
+      mctx.beginPath();
+      mctx.moveTo(pad.l, my(0));
+      mctx.lineTo(pad.l + pw, my(0));
+      mctx.stroke();
+      mctx.restore();
+    }
+
+    // limit line
+    if (cfg.hasLimit){
+      mctx.save();
+      mctx.setLineDash([4,4]);
+      mctx.strokeStyle = 'rgba(251,191,36,0.75)';
+      mctx.lineWidth = 1.3;
+      mctx.beginPath();
+      mctx.moveTo(pad.l, my(cfg.L));
+      mctx.lineTo(pad.l + pw, my(cfg.L));
+      mctx.stroke();
+      mctx.restore();
+
+      mctx.font = '9.5px ui-monospace, monospace';
+      mctx.fillStyle = 'rgba(251,191,36,0.95)';
+      mctx.textAlign = 'right'; mctx.textBaseline = 'bottom';
+      mctx.fillText("L", pad.l + pw - 2, my(cfg.L) - 2);
+    }
+
+    // x-ticks
+    mctx.font = '9px ui-monospace, monospace';
+    mctx.fillStyle = 'rgba(148,163,184,0.5)';
+    mctx.textAlign = 'center'; mctx.textBaseline = 'top';
+    for (const n of [0, 4, 8, 12]){
+      if (n > N_STEPS) continue;
+      mctx.fillText(String(n), mx(n), pad.t + ph + 4);
+    }
+
+    // series
+    const drawSeries = (key, color, isDiamond) => {
+      // connecting line
+      mctx.beginPath();
+      let started = false;
+      for (const r of records){
+        const v = r[key];
+        if (!isFinite(v)){ started = false; continue; }
+        const px = mx(r.n), py = my(v);
+        if (!started){ mctx.moveTo(px, py); started = true; }
+        else mctx.lineTo(px, py);
+      }
+      mctx.strokeStyle = color;
+      mctx.globalAlpha = 0.55;
+      mctx.lineWidth = 1.2;
+      mctx.lineJoin = 'round';
+      mctx.stroke();
+      mctx.globalAlpha = 1;
+
+      // markers
+      mctx.fillStyle = color;
+      for (const r of records){
+        const v = r[key];
+        if (!isFinite(v)) continue;
+        const px = mx(r.n), py = my(v);
+        if (isDiamond) markDiamond(mctx, px, py, 2.8);
+        else           markCircle (mctx, px, py, 2.4);
+      }
+    };
+    drawSeries('yL', '#38bdf8', false);
+    drawSeries('yR', '#fb7185', true);
+
+    // highlight latest
+    const last = records[records.length - 1];
+    if (last){
+      mctx.save();
+      mctx.shadowBlur = 10;
+      if (isFinite(last.yL)){
+        mctx.shadowColor = '#38bdf8';
+        mctx.fillStyle = '#38bdf8';
+        markCircle(mctx, mx(last.n), my(last.yL), 4);
+      }
+      if (isFinite(last.yR)){
+        mctx.shadowColor = '#fb7185';
+        mctx.fillStyle = '#fb7185';
+        markDiamond(mctx, mx(last.n), my(last.yR), 4.2);
+      }
+      mctx.restore();
+    }
+
+    mctx.font = '9.5px ui-monospace, monospace';
+    mctx.fillStyle = 'rgba(148,163,184,0.7)';
+    mctx.textAlign = 'left'; mctx.textBaseline = 'top';
+    mctx.fillText('value trail  f(xₙ)', 8, 6);
+    mctx.textAlign = 'right'; mctx.textBaseline = 'bottom';
+    mctx.fillText('n →', pad.l + pw, mH - 3);
+  }
+
+  /* ======================= RECORDS ======================= */
+  function makeRecord(n){
+    const d = dAt(n);
+    return {
+      n, d,
+      xL: cfg.a - d, yL: cfg.f(cfg.a - d),
+      xR: cfg.a + d, yR: cfg.f(cfg.a + d)
+    };
+  }
+  function updateRecords(){
+    const n = Math.min(Math.floor(step + 1e-9), N_STEPS);
+    if (n === lastN) return;
+    lastN = n;
+    records = [];
+    for (let i = 0; i <= n; i++) records.push(makeRecord(i));
+    renderTable();
+  }
+  function renderTable(){
+    const tb = document.getElementById('tbody');
+    tb.innerHTML = records.map(r => `
+      <tr>
+        <td>${r.n}</td>
+        <td>${fmt(r.xL)}</td>
+        <td class="l">${fmt(r.yL)}</td>
+        <td>${fmt(r.xR)}</td>
+        <td class="r">${fmt(r.yR)}</td>
+      </tr>`).join('');
+    const wrap = tb.closest('.table-wrap');
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  /* ======================= READOUT ======================= */
+  const ro = {
+    d:  document.getElementById('ro-d'),
+    xl: document.getElementById('ro-xl'),
+    yl: document.getElementById('ro-yl'),
+    xr: document.getElementById('ro-xr'),
+    yr: document.getElementById('ro-yr'),
+    lo: document.getElementById('ro-lo'),
+    hi: document.getElementById('ro-hi'),
+    note: document.getElementById('ro-note')
+  };
+
+  function updateReadout(){
+    const { a } = cfg;
+    const d  = dAt(step);
+    const xL = a - d, xR = a + d;
+    const yL = cfg.f(xL), yR = cfg.f(xR);
+
+    ro.d.textContent  = fmt(d);
+    ro.xl.textContent = fmt(xL);
+    ro.yl.textContent = fmt(yL);
+    ro.xr.textContent = fmt(xR);
+    ro.yr.textContent = fmt(yR);
+
+    let lo = Infinity, hi = -Infinity;
+    for (const r of records){
+      if (isFinite(r.yL)){ lo = Math.min(lo, r.yL); hi = Math.max(hi, r.yL); }
+      if (isFinite(r.yR)){ lo = Math.min(lo, r.yR); hi = Math.max(hi, r.yR); }
+    }
+    ro.lo.textContent = isFinite(lo) ? fmt(lo) : '—';
+    ro.hi.textContent = isFinite(hi) ? fmt(hi) : '—';
+
+    if (cfg.hasLimit){
+      ro.note.textContent =
+        'Both sides are squeezed to 0 — the oscillation amplitude shrinks with |x|. The limit exists.';
+    } else if (cfg.id === 'unb'){
+      ro.note.textContent =
+        'Values grow without bound while oscillating — no finite limit exists.';
+    } else if (cfg.id === 'cos1x'){
+      ro.note.textContent =
+        'Both sides land on the same values, yet those values keep jumping between −1 and +1 — never settling.';
+    } else {
+      ro.note.textContent =
+        'The dots keep bouncing between −1 and +1 no matter how close x gets to 0 — no limit.';
+    }
+  }
+
+  /* ======================= UI ======================= */
+  const funcsEl  = document.getElementById('funcs');
+  const playBtn  = document.getElementById('play');
+  const resetBtn = document.getElementById('reset');
+  const scrub    = document.getElementById('scrub');
+  const stepOut  = document.getElementById('stepOut');
+  const fnameEl  = document.getElementById('fname');
+  const verdictEl= document.getElementById('verdict');
+
+  FUNCS.forEach((fn, i) => {
+    const b = document.createElement('button');
+    b.className = 'func' + (i === 0 ? ' on' : '');
+    b.innerHTML = `${fn.label}<small>${fn.sub}</small>`;
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.func').forEach(e => e.classList.remove('on'));
+      b.classList.add('on');
+      cfg = fn;
+      hardReset();
+    });
+    funcsEl.appendChild(b);
+  });
+
+  function updateFname(){
+    fnameEl.innerHTML = `${cfg.label} &nbsp;<em>as x → ${cfg.a}</em>`;
+  }
+  function updateVerdict(){
+    if (cfg.hasLimit){
+      verdictEl.textContent = 'limit = ' + fmt(cfg.L);
+      verdictEl.className = 'verdict ok';
+    } else {
+      verdictEl.textContent = 'no limit';
+      verdictEl.className = 'verdict no';
+    }
+  }
+  function updatePlayBtn(){
+    if (ended)        playBtn.textContent = '↻ Replay';
+    else if (playing) playBtn.textContent = '❚❚ Pause';
+    else              playBtn.textContent = '▶ Play';
+  }
+
+  function hardReset(){
+    step = 0; ended = false; playing = true; lastN = -1; records = [];
+    scrub.value = 0;
+    stepOut.textContent = '0.00';
+    updateRecords();
+    updateFname();
+    updateVerdict();
+    updatePlayBtn();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (ended){ hardReset(); return; }
+    playing = !playing;
+    updatePlayBtn();
+  });
+  resetBtn.addEventListener('click', hardReset);
+  scrub.addEventListener('input', () => {
+    playing = false; ended = false;
+    step = parseFloat(scrub.value);
+    stepOut.textContent = step.toFixed(2);
+    updatePlayBtn();
+    updateRecords();
+  });
+
+  /* ======================= LOOP ======================= */
+  function tick(now){
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    if (playing && !ended){
+      step += dt / STEP_DUR;
+      if (step >= N_STEPS){
+        step = N_STEPS;
+        ended = true; playing = false;
+        updatePlayBtn();
+      }
+      scrub.value = step;
+      stepOut.textContent = step.toFixed(2);
+      updateRecords();
+    }
+
+    drawMain(now);
+    drawMini();
+    updateReadout();
+    requestAnimationFrame(tick);
+  }
+
+  /* ======================= INIT ======================= */
+  function init(){
+    resize();
+    hardReset();
+    if (window.ResizeObserver){
+      new ResizeObserver(resize).observe(stage);
+      new ResizeObserver(resize).observe(miniWrap);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+    lastT = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

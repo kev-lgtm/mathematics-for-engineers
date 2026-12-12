@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc length: from polygons to the integral</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Arc length: from polygons to the integral</h1><p>Approximate the curve by n straight segments. Each segment has length Δs = √(Δx² + Δy²); the total converges to the arc length.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Use the semicircle: the polygon length approaches π from below.</li>
+    <li>Highlight one segment and compare Δs/Δx with √(1 + f′²).</li>
+    <li>Compare how fast the polygon converges on x² and on cosh x.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FN = {
+  sq:  { f: function (x) { return x * x; }, a: 0, b: 2, xr: [-0.2, 2.3], yr: [-0.3, 4.4], lab: 'y = x² on [0, 2]' },
+  sin: { f: Math.sin, a: 0, b: Math.PI, xr: [-0.2, 3.4], yr: [-0.2, 1.3], lab: 'y = sin x on [0, π]' },
+  cir: { f: function (x) { return Math.sqrt(Math.max(0, 1 - x * x)); }, a: -1, b: 1, xr: [-1.3, 1.3], yr: [-0.15, 1.2], lab: 'semicircle, exact length π' },
+  cosh:{ f: function (x) { return (Math.exp(x) + Math.exp(-x)) / 2; }, a: -1.5, b: 1.5, xr: [-1.8, 1.8], yr: [0, 2.8], lab: 'y = cosh x on [−1.5, 1.5]' }
+};
+var P = L.plot(STAGE, { x: [0, 2], y: [0, 4], ratio: 0.62, xstep: 0.5, ystep: 1, xlabel: 'x' });
+var fn = L.choice({ label: 'curve', value: 'sq', options: [['sq', 'x²'], ['sin', 'sin x'], ['cir', 'semicircle'], ['cosh', 'cosh x']], onChange: function () { draw(); } });
+var sn = L.slider({ label: 'number of segments n', min: 1, max: 60, step: 1, value: 4, digits: 0, onInput: function () { sk.range(1, sn.get()); if (sk.get() > sn.get()) sk.set(sn.get()); draw(); } });
+var sk = L.slider({ label: 'highlighted segment', min: 1, max: 4, step: 1, value: 2, digits: 0, onInput: function () { draw(); } });
+addc(fn, sn, sk);
+function length(F, n) { var t = 0, dx = (F.b - F.a) / n; for (var i = 0; i < n; i++) { var x1 = F.a + i * dx, x2 = x1 + dx; t += Math.hypot(dx, F.f(x2) - F.f(x1)); } return t; }
+function draw() {
+  var F = FN[fn.get()], n = sn.get(), k = Math.min(sk.get(), n), dx = (F.b - F.a) / n;
+  P.range(F.xr, F.yr); P.clear();
+  P.poly(P.g, P.fn(F.f, F.a, F.b, 500), { stroke: 'var(--blue)', 'stroke-width': 2.6 });
+  var pts = []; for (var i = 0; i <= n; i++) { var x = F.a + i * dx; pts.push([x, F.f(x)]); }
+  P.poly(P.g, pts, { stroke: 'var(--verm)', 'stroke-width': 2 });
+  if (n <= 30) pts.forEach(function (q) { P.dot(P.g, q[0], q[1], 3.2, { fill: 'var(--verm)' }); });
+  var p1 = pts[k - 1], p2 = pts[k], dy = p2[1] - p1[1], ds = Math.hypot(dx, dy);
+  P.line(P.g, p1[0], p1[1], p2[0], p1[1], { stroke: 'var(--green)', 'stroke-width': 2.2 });
+  P.line(P.g, p2[0], p1[1], p2[0], p2[1], { stroke: 'var(--pink)', 'stroke-width': 2.2 });
+  P.line(P.g, p1[0], p1[1], p2[0], p2[1], { stroke: 'var(--orange)', 'stroke-width': 3.6 });
+  var Ln = length(F, n), Lt = length(F, 20000);
+  out([['n', n], ['polygon length L<sub>n</sub>', fmt(Ln, 5)], ['true length L (n = 20000)', fmt(Lt, 5)], ['L − L<sub>n</sub>', fmt(Lt - Ln, 5)],
+       ['segment ' + k + ':  Δx', fmt(dx, 4)], ['Δy', fmt(dy, 4)], ['Δs = √(Δx² + Δy²)', fmt(ds, 4)], ['Δs / Δx = √(1 + (Δy/Δx)²)', fmt(ds / dx, 4)]],
+      'The polygon is never longer than the curve (a straight segment is the shortest path), and it gets closer as n grows. Writing each Δs = Δx·√(1 + (Δy/Δx)²) and letting Δx → 0 gives the arc-length integral ∫√(1 + f′(x)²) dx.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

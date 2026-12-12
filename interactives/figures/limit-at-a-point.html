@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits — dynamic visualization</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --lim:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1220px,100%);
+    height:min(790px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 352px;
+    gap:16px;
+  }
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.6);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d.left{background:var(--left);box-shadow:0 0 9px var(--left)}
+  .d.right{background:var(--right);box-shadow:0 0 9px var(--right)}
+  .d.lim{background:var(--lim);box-shadow:0 0 9px var(--lim)}
+  .d.fa{background:#a78bfa;box-shadow:0 0 9px #a78bfa}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  /* ---------- panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:11px;min-height:0;padding-right:2px}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:8px 12px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .check{
+    display:flex;align-items:center;gap:8px;font-size:11.5px;color:#8b9bb4;cursor:pointer;
+    font-family:ui-monospace,monospace;user-select:none;
+  }
+  .check input{accent-color:#38bdf8;width:14px;height:14px;cursor:pointer}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.7;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:9px 11px;color:#a9b8cd;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .note{margin-top:5px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:0;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 7px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 7px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:58vh;min-height:340px}
+    .table-wrap{max-height:220px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="fname" id="fname"></div>
+    <div class="legend">
+      <span><i class="d left"></i>x → a⁻</span>
+      <span><i class="d right"></i>x → a⁺</span>
+      <span><i class="d lim"></i>(a, L)</span>
+      <span><i class="d fa"></i>(a, f(a))</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <header>
+      <h1>Limit of a function at a point</h1>
+      <p>Watch the points march toward <span class="hl">x = a</span></p>
+    </header>
+
+    <div class="funcs" id="funcs"></div>
+
+    <div class="row">
+      <button class="btn primary" id="play">❚❚ Pause</button>
+      <button class="btn" id="reset">↺ Restart</button>
+    </div>
+
+    <div class="slider-wrap">
+      <label><span>STEP  n</span><span id="stepOut">0.00</span></label>
+      <input id="scrub" type="range" min="0" max="12" step="0.01" value="0">
+    </div>
+
+    <label class="check"><input type="checkbox" id="bands" checked><span>show ε–δ bands</span></label>
+
+    <label class="check"><input type="checkbox" id="showfa"><span>show the value f(a)</span></label>
+    <div class="slider-wrap">
+      <label><span>f(a)  — drag to change the value at a</span><span id="faOut">—</span></label>
+      <input id="fa" type="range" min="-1" max="1" step="0.01" value="0">
+    </div>
+
+    <div class="readout">
+      <div>d = <b id="ro-d">—</b></div>
+      <div><span class="l">x → a⁻</span> &nbsp;x = <b id="ro-xl">—</b> &nbsp; f(x) = <b id="ro-yl">—</b></div>
+      <div><span class="r">x → a⁺</span> &nbsp;x = <b id="ro-xr">—</b> &nbsp; f(x) = <b id="ro-yr">—</b></div>
+      <div class="note" id="ro-note"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>n</th><th>x → a⁻</th><th>f(x)</th><th>x → a⁺</th><th>f(x)</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ======================= CONFIG ======================= */
+  const N_STEPS  = 12;     // number of "sequence" steps
+  const STEP_DUR = 0.55;   // seconds per step
+
+  const FUNCS = [
+    {
+      id:'fig12',
+      label:'x²  for x ≠ 2',
+      sub:'x → 2   (limit 4, but f(2) = 1 — Fig. 1.2)',
+      f: x => x * x,
+      a: 2, L: 4, hasLimit: true,
+      xr: [0.4, 3.6], yr: [-0.5, 12],
+      d0: 1.4, fa0: 1
+    },
+    {
+      id:'hole',
+      label:'(x² − 1) / (x − 1)',
+      sub:'x → 1',
+      f: x => (x*x - 1) / (x - 1),
+      a: 1, L: 2, hasLimit: true,
+      xr: [-0.6, 2.6], yr: [-0.6, 3.6],
+      d0: 1.2
+    },
+    {
+      id:'sinc',
+      label:'sin(x) / x',
+      sub:'x → 0',
+      f: x => Math.sin(x) / x,
+      a: 0, L: 1, hasLimit: true,
+      xr: [-7, 7], yr: [-0.5, 1.5],
+      d0: 4.5
+    },
+    {
+      id:'jump',
+      label:'sgn(x) = |x| / x',
+      sub:'x → 0   (no limit)',
+      f: x => Math.abs(x) / x,
+      a: 0, L: null, hasLimit: false,
+      xr: [-3.2, 3.2], yr: [-2.2, 2.2],
+      d0: 2.2
+    }
+  ];
+
+  /* ======================= STATE ======================= */
+  let cfg      = FUNCS[0];
+  let step     = 0;
+  let playing  = true;
+  let ended    = false;
+  let showBands= true;
+  let showFa   = false;
+  let faVal    = 0;
+  let records  = [];
+  let lastN    = -1;
+
+  let W = 0, H = 0, DPR = 1;
+  let lastT = performance.now();
+
+  const canvas = document.getElementById('c');
+  const ctx    = canvas.getContext('2d');
+  const stage  = document.querySelector('.stage');
+
+  const PAD = { l: 52, r: 26, t: 52, b: 44 };
+
+  /* ======================= GEOMETRY ======================= */
+  const plotW = () => Math.max(10, W - PAD.l - PAD.r);
+  const plotH = () => Math.max(10, H - PAD.t - PAD.b);
+
+  const X    = x  => PAD.l + (x - cfg.xr[0]) / (cfg.xr[1] - cfg.xr[0]) * plotW();
+  const Y    = y  => PAD.t + plotH() - (y - cfg.yr[0]) / (cfg.yr[1] - cfg.yr[0]) * plotH();
+  const invX = px => cfg.xr[0] + (px - PAD.l) / plotW() * (cfg.xr[1] - cfg.xr[0]);
+
+  const dAt = n => cfg.d0 * Math.pow(0.5, n);
+
+  /* ======================= HELPERS ======================= */
+  function niceStep(span, target){
+    const raw = span / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n   = raw / mag;
+    const s   = n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10;
+    return s * mag;
+  }
+
+  const fmtTick = v => {
+    if (Math.abs(v) < 1e-9) return '0';
+    if (Math.abs(v) >= 1000) return v.toExponential(0);
+    return String(parseFloat(v.toFixed(4)));
+  };
+
+  const fmt = v => {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (v === 0) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e5 || a < 1e-4) return v.toExponential(2);
+    return String(parseFloat(v.toPrecision(5)));
+  };
+
+  function drawDot(px, py, color, r, alpha, glow){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow){ ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function arrow(x1, y1, x2, y2, color){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle   = color;
+    ctx.lineWidth   = 1.6;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const hs  = 7;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hs * Math.cos(ang - 0.42), y2 - hs * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - hs * Math.cos(ang + 0.42), y2 - hs * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ======================= RESIZE ======================= */
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width);
+    H = Math.max(260, r.height);
+    canvas.width  = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  /* ======================= DRAW PIECES ======================= */
+  function drawGrid(){
+    const [x0, x1] = cfg.xr;
+    const [y0, y1] = cfg.yr;
+    const sx = niceStep(x1 - x0, 8);
+    const sy = niceStep(y1 - y0, 6);
+
+    ctx.lineWidth   = 1;
+    ctx.strokeStyle = 'rgba(148,163,184,0.085)';
+    ctx.beginPath();
+
+    const i0 = Math.ceil(x0 / sx), i1 = Math.floor(x1 / sx);
+    for (let i = i0; i <= i1; i++){
+      const px = Math.round(X(i * sx)) + 0.5;
+      ctx.moveTo(px, PAD.t);
+      ctx.lineTo(px, PAD.t + plotH());
+    }
+    const j0 = Math.ceil(y0 / sy), j1 = Math.floor(y1 / sy);
+    for (let j = j0; j <= j1; j++){
+      const py = Math.round(Y(j * sy)) + 0.5;
+      ctx.moveTo(PAD.l, py);
+      ctx.lineTo(PAD.l + plotW(), py);
+    }
+    ctx.stroke();
+
+    /* tick labels */
+    ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = 'rgba(148,163,184,0.55)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (let i = i0; i <= i1; i++){
+      if (i === 0) continue;
+      ctx.fillText(fmtTick(i * sx), X(i * sx), PAD.t + plotH() + 8);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let j = j0; j <= j1; j++){
+      if (j === 0) continue;
+      ctx.fillText(fmtTick(j * sy), PAD.l - 9, Y(j * sy));
+    }
+  }
+
+  function drawAxes(){
+    const [x0, x1] = cfg.xr;
+    const [y0, y1] = cfg.yr;
+    ctx.strokeStyle = 'rgba(148,163,184,0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (y0 <= 0 && y1 >= 0){
+      const py = Math.round(Y(0)) + 0.5;
+      ctx.moveTo(PAD.l, py); ctx.lineTo(PAD.l + plotW(), py);
+    }
+    if (x0 <= 0 && x1 >= 0){
+      const px = Math.round(X(0)) + 0.5;
+      ctx.moveTo(px, PAD.t); ctx.lineTo(px, PAD.t + plotH());
+    }
+    ctx.stroke();
+
+    /* axis letter */
+    ctx.font = 'italic 12px ui-serif, Georgia, serif';
+    ctx.fillStyle = 'rgba(148,163,184,0.6)';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('x', PAD.l + plotW() - 4, PAD.t + plotH() - 18);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('y', PAD.l + 6, PAD.t + 2);
+  }
+
+  function drawBands(){
+    if (!showBands || !cfg.hasLimit) return;
+
+    const { a, f, L } = cfg;
+    const d  = dAt(step);
+    const yL = f(a - d);
+    const yR = f(a + d);
+    const eps = Math.max(Math.abs(yL - L), Math.abs(yR - L)) * 1.15;
+    if (!(eps > 0)) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD.l, PAD.t, plotW(), plotH());
+    ctx.clip();
+
+    /* vertical δ-band */
+    const xl = X(a - d), xr = X(a + d);
+    ctx.fillStyle = 'rgba(56,189,248,0.055)';
+    ctx.fillRect(xl, PAD.t, Math.max(xr - xl, 0.5), plotH());
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(xl, PAD.t); ctx.lineTo(xl, PAD.t + plotH());
+    ctx.moveTo(xr, PAD.t); ctx.lineTo(xr, PAD.t + plotH());
+    ctx.stroke();
+
+    /* horizontal ε-band */
+    const top = Y(L + eps), bot = Y(L - eps);
+    ctx.fillStyle = 'rgba(251,191,36,0.075)';
+    ctx.fillRect(PAD.l, top, plotW(), Math.max(bot - top, 0.5));
+    ctx.strokeStyle = 'rgba(251,191,36,0.36)';
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, top); ctx.lineTo(PAD.l + plotW(), top);
+    ctx.moveTo(PAD.l, bot); ctx.lineTo(PAD.l + plotW(), bot);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCurve(){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD.l, PAD.t, plotW(), plotH());
+    ctx.clip();
+
+    const ax = X(cfg.a);
+    let started = false;
+
+    ctx.beginPath();
+    for (let px = PAD.l; px <= PAD.l + plotW(); px += 0.5){
+      if (Math.abs(px - ax) < 3.5){ started = false; continue; }
+      const x = invX(px);
+      const y = cfg.f(x);
+      if (!isFinite(y)){ started = false; continue; }
+      const py = Y(y);
+      if (!started){ ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = 'rgba(147,197,253,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap  = 'round';
+    ctx.shadowColor = 'rgba(96,165,250,0.55)';
+    ctx.shadowBlur  = 12;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTargetLines(){
+    /* dashed guides at x = a and y = L */
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.lineWidth = 1;
+
+    ctx.strokeStyle = 'rgba(251,191,36,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(X(cfg.a), PAD.t);
+    ctx.lineTo(X(cfg.a), PAD.t + plotH());
+    ctx.stroke();
+
+    if (cfg.hasLimit){
+      ctx.strokeStyle = 'rgba(251,191,36,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(PAD.l, Y(cfg.L));
+      ctx.lineTo(PAD.l + plotW(), Y(cfg.L));
+      ctx.stroke();
+
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(251,191,36,0.75)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('L = ' + fmt(cfg.L), PAD.l + 6, Y(cfg.L) - 3);
+    } else {
+      ctx.strokeStyle = 'rgba(56,189,248,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(PAD.l, Y(-1)); ctx.lineTo(PAD.l + plotW(), Y(-1));
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(251,113,133,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(PAD.l, Y(1)); ctx.lineTo(PAD.l + plotW(), Y(1));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* label "a" on x-axis */
+    ctx.font = 'italic 12.5px ui-serif, Georgia, serif';
+    ctx.fillStyle = 'rgba(251,191,36,0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('a', X(cfg.a), PAD.t + plotH() + 24);
+  }
+
+  function drawHole(){
+    const px = X(cfg.a);
+    ctx.save();
+    if (cfg.hasLimit){
+      const py = Y(cfg.L);
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a1020';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+    } else {
+      for (const y of [-1, 1]){
+        ctx.beginPath();
+        ctx.arc(px, Y(y), 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0a1020';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFa(){
+    if (!showFa) return;
+    const px = X(cfg.a), py = Y(faVal);
+    if (py < PAD.t - 2 || py > PAD.t + plotH() + 2) return;
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(167,139,250,0.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, py); ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowColor = '#a78bfa';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#a78bfa';
+    ctx.beginPath();
+    ctx.arc(px, py, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(196,181,253,0.95)';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('f(a) = ' + fmt(faVal), px + 12, py);
+    ctx.restore();
+  }
+
+  function drawGhosts(){
+    const { a, f } = cfg;
+    const maxN = Math.min(Math.floor(step + 1e-9), N_STEPS);
+
+    for (let n = 0; n <= maxN; n++){
+      const d = dAt(n);
+      const alpha = Math.max(0.12, 0.95 - 0.78 * (n / N_STEPS));
+      const r = 3.2;
+
+      const yL = f(a - d);
+      const yR = f(a + d);
+
+      if (isFinite(yL)) drawDot(X(a - d), Y(yL), '#38bdf8', r, alpha, 0);
+      if (isFinite(yR)) drawDot(X(a + d), Y(yR), '#fb7185', r, alpha, 0);
+    }
+  }
+
+  function drawCurrentPoints(){
+    const { a, f } = cfg;
+    const d  = dAt(step);
+    const xL = a - d, xR = a + d;
+    const yL = f(xL), yR = f(xR);
+
+    /* dashed guides to the axes */
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1;
+
+    if (isFinite(yL)){
+      ctx.strokeStyle = 'rgba(56,189,248,0.38)';
+      ctx.beginPath();
+      ctx.moveTo(X(xL), Y(yL)); ctx.lineTo(X(xL), PAD.t + plotH());
+      ctx.moveTo(X(xL), Y(yL)); ctx.lineTo(PAD.l, Y(yL));
+      ctx.stroke();
+    }
+    if (isFinite(yR)){
+      ctx.strokeStyle = 'rgba(251,113,133,0.38)';
+      ctx.beginPath();
+      ctx.moveTo(X(xR), Y(yR)); ctx.lineTo(X(xR), PAD.t + plotH());
+      ctx.moveTo(X(xR), Y(yR)); ctx.lineTo(PAD.l, Y(yR));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* y-axis markers */
+    if (isFinite(yL)) drawDot(PAD.l, Y(yL), '#38bdf8', 3.5, 0.9, 8);
+    if (isFinite(yR)) drawDot(PAD.l, Y(yR), '#fb7185', 3.5, 0.9, 8);
+
+    /* moving points */
+    if (isFinite(yL)) drawDot(X(xL), Y(yL), '#38bdf8', 6.5, 1, 20);
+    if (isFinite(yR)) drawDot(X(xR), Y(yR), '#fb7185', 6.5, 1, 20);
+  }
+
+  function drawApproachArrows(){
+    const axY = (cfg.yr[0] <= 0 && cfg.yr[1] >= 0)
+      ? Y(0)
+      : PAD.t + plotH() - 2;
+    const px = X(cfg.a);
+    const off = Math.min(70, plotW() * 0.14);
+
+    arrow(px - off, axY, px - 12, axY, '#38bdf8');
+    arrow(px + off, axY, px + 12, axY, '#fb7185');
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    drawGrid();
+    drawBands();
+    drawAxes();
+    drawTargetLines();
+    drawCurve();
+    drawHole();
+    drawFa();
+    drawGhosts();
+    drawCurrentPoints();
+    drawApproachArrows();
+  }
+
+  /* ======================= RECORDS / TABLE ======================= */
+  function makeRecord(n){
+    const d  = dAt(n);
+    const xL = cfg.a - d, xR = cfg.a + d;
+    return { n, d, xL, yL: cfg.f(xL), xR, yR: cfg.f(xR) };
+  }
+
+  function updateRecords(){
+    const n = Math.min(Math.floor(step + 1e-9), N_STEPS);
+    if (n === lastN) return;
+    lastN = n;
+    records = [];
+    for (let i = 0; i <= n; i++) records.push(makeRecord(i));
+    renderTable();
+  }
+
+  function renderTable(){
+    const tb = document.getElementById('tbody');
+    tb.innerHTML = records.map(r => `
+      <tr>
+        <td>${r.n}</td>
+        <td>${fmt(r.xL)}</td>
+        <td class="l">${fmt(r.yL)}</td>
+        <td>${fmt(r.xR)}</td>
+        <td class="r">${fmt(r.yR)}</td>
+      </tr>`).join('');
+    const wrap = tb.closest('.table-wrap');
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  /* ======================= READOUT ======================= */
+  const ro = {
+    d:  document.getElementById('ro-d'),
+    xl: document.getElementById('ro-xl'),
+    yl: document.getElementById('ro-yl'),
+    xr: document.getElementById('ro-xr'),
+    yr: document.getElementById('ro-yr'),
+    note: document.getElementById('ro-note')
+  };
+
+  function updateReadout(){
+    const { a, f } = cfg;
+    const d  = dAt(step);
+    const xL = a - d, xR = a + d;
+    const yL = f(xL), yR = f(xR);
+
+    ro.d.textContent  = fmt(d);
+    ro.xl.textContent = fmt(xL);
+    ro.yl.textContent = fmt(yL);
+    ro.xr.textContent = fmt(xR);
+    ro.yr.textContent = fmt(yR);
+
+    if (cfg.hasLimit && showFa){
+      ro.note.textContent = Math.abs(faVal - cfg.L) < 0.005
+        ? `Both sides → ${fmt(cfg.L)} and f(a) = ${fmt(faVal)} = L: f is continuous at a.`
+        : `Both sides → ${fmt(cfg.L)}, but f(a) = ${fmt(faVal)} ≠ L. The limit ignores the value at a.`;
+    } else if (cfg.hasLimit){
+      ro.note.textContent =
+        `Both sides → ${fmt(cfg.L)}.  f(a) itself may be undefined — the limit doesn't care.`;
+    } else if (showFa){
+      ro.note.textContent =
+        `Left → ${fmt(yL)}, right → ${fmt(yR)}. No choice of f(a) can repair a jump: the limit does not exist.`;
+    } else {
+      ro.note.textContent =
+        `Left → ${fmt(yL)}, right → ${fmt(yR)}. They disagree, so the limit does not exist.`;
+    }
+  }
+
+  /* ======================= UI ======================= */
+  const funcsEl = document.getElementById('funcs');
+  const playBtn = document.getElementById('play');
+  const resetBtn= document.getElementById('reset');
+  const scrub   = document.getElementById('scrub');
+  const stepOut = document.getElementById('stepOut');
+  const bandsEl = document.getElementById('bands');
+  const fnameEl = document.getElementById('fname');
+  const showFaEl= document.getElementById('showfa');
+  const faEl    = document.getElementById('fa');
+  const faOut   = document.getElementById('faOut');
+
+  function syncFa(){
+    faEl.min = cfg.yr[0];
+    faEl.max = cfg.yr[1];
+    showFa = cfg.fa0 !== undefined;
+    faVal  = cfg.fa0 !== undefined ? cfg.fa0 : (cfg.hasLimit ? cfg.L : 0);
+    showFaEl.checked = showFa;
+    faEl.value = faVal;
+    faOut.textContent = fmt(faVal);
+  }
+  showFaEl.addEventListener('change', () => { showFa = showFaEl.checked; });
+  faEl.addEventListener('input', () => {
+    faVal = parseFloat(faEl.value);
+    faOut.textContent = fmt(faVal);
+    showFa = true;
+    showFaEl.checked = true;
+  });
+
+  FUNCS.forEach((fn, i) => {
+    const b = document.createElement('button');
+    b.className = 'func' + (i === 0 ? ' on' : '');
+    b.innerHTML = `${fn.label}<small>${fn.sub}</small>`;
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.func').forEach(e => e.classList.remove('on'));
+      b.classList.add('on');
+      cfg = fn;
+      syncFa();
+      hardReset();
+    });
+    funcsEl.appendChild(b);
+  });
+
+  function updateFname(){
+    fnameEl.innerHTML = `f(x) = ${cfg.label.replace(/\//g,'/')} &nbsp;<em>${cfg.sub}</em>`;
+  }
+
+  function updatePlayBtn(){
+    if (ended)        playBtn.textContent = '↻ Replay';
+    else if (playing) playBtn.textContent = '❚❚ Pause';
+    else              playBtn.textContent = '▶ Play';
+  }
+
+  function hardReset(){
+    step = 0;
+    ended = false;
+    playing = true;
+    lastN = -1;
+    records = [];
+    scrub.value = 0;
+    stepOut.textContent = '0.00';
+    updateRecords();
+    updateFname();
+    updatePlayBtn();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (ended){ hardReset(); return; }
+    playing = !playing;
+    updatePlayBtn();
+  });
+
+  resetBtn.addEventListener('click', hardReset);
+
+  scrub.addEventListener('input', () => {
+    playing = false;
+    ended = false;
+    step = parseFloat(scrub.value);
+    stepOut.textContent = step.toFixed(2);
+    updatePlayBtn();
+    updateRecords();
+  });
+
+  bandsEl.addEventListener('change', () => {
+    showBands = bandsEl.checked;
+  });
+
+  /* ======================= LOOP ======================= */
+  function tick(now){
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    if (playing && !ended){
+      step += dt / STEP_DUR;
+      if (step >= N_STEPS){
+        step = N_STEPS;
+        ended = true;
+        playing = false;
+        updatePlayBtn();
+      }
+      scrub.value = step;
+      stepOut.textContent = step.toFixed(2);
+      updateRecords();
+    }
+
+    draw();
+    updateReadout();
+    requestAnimationFrame(tick);
+  }
+
+  /* ======================= INIT ======================= */
+  function init(){
+    resize();
+    syncFa();
+    hardReset();
+    if (window.ResizeObserver){
+      new ResizeObserver(resize).observe(stage);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+    lastT = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'Hôpital's rule: the ratio of derivatives has the same limit</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>L'Hôpital's rule: the ratio of derivatives has the same limit</h1><p>Both f and g tend to 0 at a. Zoom in and compare the quotient f/g with the quotient of the derivatives f′/g′: both approach the same value.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Zoom in with sin x / x and watch the two ratios agree.</li>
+    <li>Choose (1 − cos x)/x²: f′/g′ is again 0/0, so the rule is applied twice.</li>
+    <li>Move x close to a: the values of f and g become tiny while their ratio stays near the limit.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var PR = {
+  s: { lab: 'sin x / x', a: 0, w: 3, f: Math.sin, g: function (x) { return x; }, f1: Math.cos, g1: function () { return 1; }, L: 1, note: 'f′/g′ = cos x / 1 → 1.' },
+  c: { lab: '(1 − cos x) / x²', a: 0, w: 3, f: function (x) { return 1 - Math.cos(x); }, g: function (x) { return x * x; }, f1: Math.sin, g1: function (x) { return 2 * x; }, L: 0.5, note: 'f′/g′ = sin x / 2x is again 0/0: apply the rule a second time.' },
+  e: { lab: '(eˣ − 1 − x) / x²', a: 0, w: 2, f: function (x) { return Math.exp(x) - 1 - x; }, g: function (x) { return x * x; }, f1: function (x) { return Math.exp(x) - 1; }, g1: function (x) { return 2 * x; }, L: 0.5, note: 'f′/g′ = (eˣ − 1)/2x is again 0/0.' },
+  l: { lab: 'ln x / (x − 1)  at x = 1', a: 1, w: 0.9, f: Math.log, g: function (x) { return x - 1; }, f1: function (x) { return 1 / x; }, g1: function () { return 1; }, L: 1, note: 'f′/g′ = (1/x) / 1 → 1.' },
+  t: { lab: '(tan x − x) / x³', a: 0, w: 1, f: function (x) { return Math.tan(x) - x; }, g: function (x) { return x * x * x; }, f1: function (x) { var t = Math.tan(x); return t * t; }, g1: function (x) { return 3 * x * x; }, L: 1 / 3, note: 'f′/g′ = tan²x / 3x² → 1/3.' }
+};
+var P1 = L.plot(STAGE, { x: [-1, 1], y: [-1, 1], ratio: 0.4, xstep: 0.5, ystep: 0.5, ylabel: 'f (blue), g (orange)', mb: 22 });
+var P2 = L.plot(STAGE, { x: [-1, 1], y: [0, 1], ratio: 0.36, xstep: 0.5, ystep: 0.25, ylabel: 'f/g (blue), f′/g′ (dashed)', mb: 24 });
+var pr = L.choice({ label: 'limit of f/g at a', value: 's', options: [['s', 'sin x / x'], ['c', '(1−cos x)/x²'], ['e', '(eˣ−1−x)/x²'], ['l', 'ln x/(x−1)'], ['t', '(tan x−x)/x³']], onChange: function () { draw(); } });
+var sz = L.slider({ label: 'zoom: window half-width', min: 0, max: 2, step: 0.01, value: 0, digits: 2, show: function (z) { return fmt(cur().w * Math.pow(10, -z), 3); }, onInput: function () { draw(); } });
+var sp = L.slider({ label: 'x − a  (as a fraction of the window)', min: -1, max: 1, step: 0.01, value: 0.6, digits: 2, onInput: function () { draw(); } });
+addc(pr, sz, sp);
+function cur() { return PR[pr.get()]; }
+function draw() {
+  var C = cur(), w = C.w * Math.pow(10, -sz.get()), a = C.a, p = sp.get(); if (Math.abs(p) < 0.03) p = p < 0 ? -0.03 : 0.03; var x = a + p * w;
+  var lo = a - w, hi = a + w, i, v, mn1 = 1e9, mx1 = -1e9, mn2 = C.L, mx2 = C.L;
+  for (i = 0; i <= 200; i++) { var t = lo + (hi - lo) * i / 200; if (Math.abs(t - a) < 1e-12) continue; [C.f(t), C.g(t)].forEach(function (q) { if (isFinite(q)) { mn1 = Math.min(mn1, q); mx1 = Math.max(mx1, q); } });
+    [C.f(t) / C.g(t), C.f1(t) / C.g1(t)].forEach(function (q) { if (isFinite(q)) { mn2 = Math.min(mn2, q); mx2 = Math.max(mx2, q); } }); }
+  mn1 = Math.min(mn1, 0); mx1 = Math.max(mx1, 0); var pad1 = (mx1 - mn1) * 0.1 || 1, pad2 = (mx2 - mn2) * 0.15 || 0.2;
+  P1.range([lo, hi], [mn1 - pad1, mx1 + pad1]); P2.range([lo, hi], [mn2 - pad2, mx2 + pad2]); P1.clear(); P2.clear();
+  P1.poly(P1.g, P1.fn(C.f, lo, hi, 400), { stroke: 'var(--blue)', 'stroke-width': 2.6 }); P1.poly(P1.g, P1.fn(C.g, lo, hi, 400), { stroke: 'var(--orange)', 'stroke-width': 2.6 });
+  P1.line(P1.g, x, mn1 - pad1, x, mx1 + pad1, { stroke: 'var(--muted)', 'stroke-dasharray': '3 3' }); P1.dot(P1.top, x, C.f(x), 5, { fill: 'var(--blue)' }); P1.dot(P1.top, x, C.g(x), 5, { fill: 'var(--orange)' }); P1.dot(P1.top, a, 0, 4.5, { fill: 'var(--fg)' });
+  P2.line(P2.g, lo, C.L, hi, C.L, { stroke: 'var(--green)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
+  P2.poly(P2.g, P2.fn(function (t) { return C.f(t) / C.g(t); }, lo, hi, 400), { stroke: 'var(--blue)', 'stroke-width': 2.8 }); P2.poly(P2.g, P2.fn(function (t) { return C.f1(t) / C.g1(t); }, lo, hi, 400), { stroke: 'var(--verm)', 'stroke-width': 2, 'stroke-dasharray': '6 4' });
+  P2.line(P2.g, x, mn2 - pad2, x, mx2 + pad2, { stroke: 'var(--muted)', 'stroke-dasharray': '3 3' }); P2.dot(P2.top, x, C.f(x) / C.g(x), 5, { fill: 'var(--blue)' }); P2.dot(P2.top, x, C.f1(x) / C.g1(x), 5, { fill: 'var(--verm)' });
+  out([['quotient', C.lab], ['x', fmt(x, 6)], ['f(x), g(x)', fmt(C.f(x), 8) + ',  ' + fmt(C.g(x), 8)], ['f(x) / g(x)', fmt(C.f(x) / C.g(x), 6)], ['f′(x) / g′(x)', fmt(C.f1(x) / C.g1(x), 6)], ['the limit', fmt(C.L, 6)]],
+      'Both f and g go to 0 at a, so f/g looks like 0/0. Yet near a the ratio f/g (blue) and the ratio of the derivatives f′/g′ (red, dashed) head for the same value (green): that is L\'Hôpital\'s rule. ' + C.note);
+}
+draw();
+})();
+</script>
+</body>
+</html>

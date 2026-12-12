@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The standard atmosphere: temperature, pressure, density, speed of sound</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The standard atmosphere: temperature, pressure, density, speed of sound</h1><p>Choose a quantity and slide the altitude. Below 11 km the temperature falls linearly; above it, it is constant, so the curves have a kink at the tropopause. The Mach number is the true airspeed divided by the local speed of sound.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='T';
+var Q={T:['Temperature T (K)',[200,300],25,function(s){return s.T;}],p:['Pressure p (kPa)',[0,110],20,function(s){return s.p/1000;}],r:['Density ρ (kg/m³)',[0,1.4],0.2,function(s){return s.r;}],a:['Speed of sound a (m/s)',[290,345],10,function(s){return s.a;}]};
+function isa(h){var H=h*1000,R=287.053,T,p;if(H<=11000){T=288.15-0.0065*H;p=101325*Math.pow(T/288.15,5.25588);}else{T=216.65;p=22632.06*Math.exp(-9.80665*(H-11000)/(R*T));}return {T:T,p:p,r:p/(R*T),a:Math.sqrt(1.4*R*T)};}
+var sg=KAI.seg({legend:'Quantity',value:'T',options:[{value:'T',label:'T'},{value:'p',label:'p'},{value:'r',label:'ρ'},{value:'a',label:'a'}],onChange:function(k){cur=k;build();}});
+var sh=KAI.slider({label:'altitude h',min:0,max:20,step:0.5,value:9,digits:1,unit:' km',onInput:function(){draw();}}),sv=KAI.slider({label:'true airspeed',min:100,max:320,step:5,value:230,digits:0,unit:' m/s',onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sh.el,sv.el);
+function build(){KAI.clear(svg);P=KAI.graph(svg,{x:[0,20],y:Q[cur][1],xstep:5,ystep:Q[cur][2],ratio:0.55});P.onResize(draw);draw();}
+function draw(){var q=Q[cur],c=KAI.clear(P.content),pts=[];for(var i=0;i<=200;i++){var h=i/10;pts.push([h,q[3](isa(h))]);}
+P.line(c,[11,q[1][0]],[11,q[1][1]],{stroke:'var(--axis)','stroke-dasharray':'5 4','stroke-width':1.4});P.text(c,[11.2,q[1][0]+(q[1][1]-q[1][0])*0.05],'tropopause 11 km',{});
+P.polyline(c,pts,{stroke:'var(--blue)','stroke-width':3});var h=sh.get(),s=isa(h);P.dot(c,[h,q[3](s)],7,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+var M=sv.get()/s.a;out([['<b>'+q[0]+'</b> (x-axis: altitude in km)',fmt(q[3](s),cur==='r'?4:1)],['altitude '+fmt(h,1)+' km','T = '+fmt(s.T,1)+' K ('+fmt(s.T-273.15,1)+' °C)'],['p, ρ',fmt(s.p/100,1)+' hPa, '+fmt(s.r,4)+' kg/m³'],['speed of sound a',fmt(s.a,1)+' m/s'],['<b>Mach number</b> at '+fmt(sv.get(),0)+' m/s',fmt(M,3)]],'Troposphere (h ≤ 11 km): T = 288.15 − 6.5·h K and p = 101325·(T/288.15)^5.256 Pa. Stratosphere (11–20 km): T = 216.65 K, p decays exponentially. The speed of sound a = √(γRT) depends only on T, so the same airspeed is a higher Mach number higher up.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

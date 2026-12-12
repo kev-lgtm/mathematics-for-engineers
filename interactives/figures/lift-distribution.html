@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lift distribution, centre of pressure and root moment</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Lift distribution, centre of pressure and root moment</h1><p>The resultant of a distributed load acts at ȳ = ∫y·w dy / ∫w dy. For the same total lift, the shape of the distribution changes the bending moment at the root.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>With the same total F, compare elliptic and uniform: ȳ = 0.424 s against 0.5 s.</li>
+    <li>Change the semispan: the moment grows in proportion to s.</li>
+    <li>Check that ∫w dy reproduces the chosen F for every shape.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var P = L.plot(STAGE, { x: [0, 6.2], y: [0, 1500], ratio: 0.5, xstep: 1, ystep: 500, xlabel: 'y (m), root to tip', ylabel: 'w (N/m)', ml: 48 });
+var ds = L.choice({ label: 'lift distribution', value: 'ell', options: [['ell', 'elliptic'], ['uni', 'uniform'], ['tri', 'triangular']], onChange: function () { draw(); } });
+var ss = L.slider({ label: 'semispan s (m)', min: 3, max: 8, step: 0.1, value: 5.5, digits: 1, onInput: function () { draw(); } });
+var sf = L.slider({ label: 'lift on the semiwing F (N)', min: 2000, max: 8000, step: 1, value: 5396, digits: 0, onInput: function () { draw(); } });
+var cm = L.check({ label: 'compare with the other two', value: true, onChange: function () { draw(); } });
+addc(ds, ss, sf, cm);
+var D = {
+  ell: { lab: 'elliptic', col: 'var(--blue)', w: function (y, s, F) { return 4 * F / (Math.PI * s) * Math.sqrt(Math.max(0, 1 - y * y / (s * s))); }, cp: function (s) { return 4 * s / (3 * Math.PI); } },
+  uni: { lab: 'uniform', col: 'var(--verm)', w: function (y, s, F) { return F / s; }, cp: function (s) { return s / 2; } },
+  tri: { lab: 'triangular', col: 'var(--green)', w: function (y, s, F) { return 2 * F / s * (1 - y / s); }, cp: function (s) { return s / 3; } }
+};
+function draw() {
+  var key = ds.get(), s_ = ss.get(), F = sf.get();
+  var ymaxv = 2 * F / s_ * 1.12; P.range([0, s_ * 1.12], [0, ymaxv]); P.clear();
+  var cur = D[key];
+  P.area(P.g, [[0, 0]].concat(P.fn(function (y) { return cur.w(y, s_, F); }, 0, s_, 300), [[s_, 0]]), { fill: 'var(--fill)' });
+  Object.keys(D).forEach(function (k) {
+    var d = D[k], on = k === key; if (!on && !cm.get()) return;
+    P.poly(P.g, P.fn(function (y) { return d.w(y, s_, F); }, 0, s_, 300), { stroke: d.col, 'stroke-width': on ? 3 : 1.6, 'stroke-dasharray': on ? null : '6 4' });
+    P.line(P.g, d.cp(s_), 0, d.cp(s_), d.w(d.cp(s_), s_, F), { stroke: d.col, 'stroke-width': on ? 2 : 1.2, 'stroke-dasharray': '3 3' });
+    P.dot(P.top, d.cp(s_), 0, on ? 6 : 4, { fill: d.col });
+  });
+  var rows = [['semispan s', fmt(s_, 1) + ' m'], ['lift per metre at the root', fmt(cur.w(0, s_, F), 0) + ' N/m']];
+  var Fnum = L.simpson(function (y) { return cur.w(y, s_, F); }, 0, s_, 400), Mnum = L.simpson(function (y) { return y * cur.w(y, s_, F); }, 0, s_, 400);
+  rows.push(['∫ w dy (should equal F)', fmt(Fnum, 0) + ' N']); rows.push(['centre of pressure ȳ = ∫ y w dy / F', fmt(Mnum / Fnum, 3) + ' m  (' + fmt(Mnum / Fnum / s_, 3) + ' s)']);
+  rows.push(['root bending moment M = ∫ y w dy', fmt(Mnum, 0) + ' N·m']);
+  var cmpr = Object.keys(D).map(function (k) { var M = F * D[k].cp(s_); return D[k].lab + ': ' + fmt(M, 0) + ' N·m'; }).join('<br>');
+  out(rows, '<b>Same total lift, different root moment</b><br>' + cmpr + '<br>The elliptic load is concentrated near the root, so its resultant acts closer to the root than for a uniform load (0.424 s against 0.5 s) and the root moment is about 15 % smaller.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

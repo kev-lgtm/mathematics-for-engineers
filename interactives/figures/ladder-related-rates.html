@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Related rates: the sliding ladder</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Related rates: the sliding ladder</h1><p>The foot of a 5 m ladder moves away from the wall at a constant speed. The speed of the top follows from x² + y² = 25 and grows without bound near the ground.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Press Play and watch the top speed curve.</li>
+    <li>Compare dy/dt at x = 1.5 and x = 4.5.</li>
+    <li>Change the foot speed: the whole curve scales.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var LL = 5;
+var PG = L.plot(STAGE, { x: [-0.6, 6.4], y: [-0.6, 5.8], w: 420, ml: 30, mb: 22, xstep: 1, ystep: 1, hgt: 380 }); PG.svg.style.maxWidth = '420px'; PG.svg.style.alignSelf = 'center';
+var PV = L.plot(STAGE, { x: [0, 5], y: [-2.5, 0.1], ratio: 0.42, xstep: 1, ystep: 0.5, xlabel: 'x (m)', ylabel: 'dy/dt (m/s)', ml: 44 });
+var sx = L.slider({ label: 'foot distance x (m)', min: 0, max: 4.97, step: 0.01, value: 1.5, digits: 2, onInput: function () { draw(); } });
+var sv = L.slider({ label: 'foot speed dx/dt (m/s)', min: 0.05, max: 0.5, step: 0.01, value: 0.2, digits: 2, onInput: function () { draw(); } });
+var pl = L.h('button', { type: 'button', 'class': 'btn' }, 'Play'), tm = null;
+pl.addEventListener('click', function () { if (tm) { clearInterval(tm); tm = null; pl.textContent = 'Play'; return; } if (sx.get() > 4.9) sx.set(0); pl.textContent = 'Pause';
+  tm = setInterval(function () { var x = sx.get() + 0.03; if (x > 4.97) { clearInterval(tm); tm = null; pl.textContent = 'Play'; x = 4.97; } sx.set(x); draw(); }, 40); });
+addc(sx, sv); CTL.appendChild(pl); PV.drag(function (x) { sx.set(Math.max(0, Math.min(4.97, x))); draw(); });
+function draw() {
+  var x = sx.get(), v = sv.get(), y = Math.sqrt(LL * LL - x * x), yp = -v * x / y; PG.clear();
+  PG.rect(PG.g, -0.6, -0.6, 6.4, 0, { fill: 'var(--fill2)', 'fill-opacity': 0.6 }); PG.rect(PG.g, -0.6, 0, 0, 5.8, { fill: 'var(--fill2)', 'fill-opacity': 0.6 });
+  PG.poly(PG.g, PG.fn(function (t) { return Math.sqrt(LL * LL - t * t); }, 0, LL, 100), { stroke: 'var(--muted)', 'stroke-width': 1, 'stroke-dasharray': '3 4' });
+  PG.line(PG.g, 0, y, x, 0, { stroke: 'var(--blue)', 'stroke-width': 5 }); PG.line(PG.g, 0, 0, x, 0, { stroke: 'var(--green)', 'stroke-width': 3 }); PG.line(PG.g, 0, 0, 0, y, { stroke: 'var(--verm)', 'stroke-width': 3 });
+  PG.dot(PG.top, 0, y, 5.5, { fill: 'var(--verm)' }); PG.dot(PG.top, x, 0, 5.5, { fill: 'var(--green)' }); PG.text(PG.top, x / 2, 0, 'x', { fill: 'var(--green)', dy: -8, 'text-anchor': 'middle' }); PG.text(PG.top, 0, y / 2, 'y', { fill: 'var(--verm)', dx: 8 });
+  PG.line(PG.top, x, 0, x + 0.6, 0, { stroke: 'var(--green)', 'stroke-width': 2.5 }); PG.text(PG.top, x + 0.65, 0, 'dx/dt', { fill: 'var(--green)', dy: -6, 'class': 'sm' });
+  PV.clear(); PV.poly(PV.g, PV.fn(function (t) { return -v * t / Math.sqrt(LL * LL - t * t); }, 0, 4.9999, 400), { stroke: 'var(--blue)', 'stroke-width': 2.8 }); PV.dot(PV.top, x, Math.max(yp, -2.45), 6);
+  out([['ladder length', LL + ' m'], ['foot x', fmt(x, 3) + ' m'], ['top y = √(25 − x²)', fmt(y, 3) + ' m'], ['foot speed dx/dt', fmt(v, 2) + ' m/s'], ['top speed dy/dt = −(x/y)·dx/dt', '<span class="' + (Math.abs(yp) > 1 ? 'bad' : '') + '">' + fmt(yp, 3) + ' m/s</span>'], ['top speed in km/h', fmt(Math.abs(yp) * 3.6, 2)]],
+      'Differentiate x² + y² = 25 with respect to t: 2x·x′ + 2y·y′ = 0, so y′ = −(x/y)·x′. As the foot goes out towards x = 5 the top speed grows without bound: the model must fail before that (the ladder would accelerate to unrealistic speeds).');
+}
+draw();
+})();
+</script>
+</body>
+</html>

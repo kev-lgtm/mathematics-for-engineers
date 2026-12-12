@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Position, velocity, acceleration and jerk</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Position, velocity, acceleration and jerk</h1><p>Each graph is the slope of the one above it: v = s′, a = v′, j = a′. Move the time and read all four values.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>For the takeoff roll watch a fall while v still rises.</li>
+    <li>Switch to s = t³: the acceleration changes sign at t = 0.</li>
+    <li>Click on any of the four graphs to move the time.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var M = {
+  to:  { lab: 'takeoff roll', s: function (t) { return 1.5 * t * t - Math.pow(t, 3) / 120; }, v: function (t) { return 3 * t - t * t / 40; }, a: function (t) { return 3 - t / 20; }, j: function () { return -0.05; }, tr: [0, 30], yr: [[0, 1250], [0, 80], [0, 3.5], [-0.15, 0.05]], tm: 18, un: ['m', 'm/s', 'm/s²', 'm/s³'] },
+  cu:  { lab: 's = t³', s: function (t) { return t * t * t; }, v: function (t) { return 3 * t * t; }, a: function (t) { return 6 * t; }, j: function () { return 6; }, tr: [-2, 2], yr: [[-9, 9], [-1, 13], [-13, 13], [0, 8]], tm: 1, un: ['', '', '', ''] }
+};
+var Ps = [0, 1, 2, 3].map(function (i) { return L.plot(STAGE, { x: [0, 30], y: M.to.yr[i], ratio: 0.2, xstep: 5, mb: 20, ml: 44, ylabel: ['position s', 'velocity v = s′', 'acceleration a = s″', 'jerk j = s‴'][i], xlabel: i === 3 ? 't (s)' : '' }); });
+var md = L.choice({ label: 'motion', value: 'to', options: [['to', 'takeoff roll'], ['cu', 's = t³']], onChange: function () { var C = M[md.get()]; st.range(C.tr[0], C.tr[1]); st.set(C.tm); draw(); } });
+var st = L.slider({ label: 'time t (s)', min: 0, max: 30, step: 0.05, value: 18, digits: 2, onInput: function () { draw(); } });
+addc(md, st); Ps.forEach(function (p) { p.drag(function (x) { var C = M[md.get()]; st.set(Math.max(C.tr[0], Math.min(C.tr[1], x))); draw(); }); });
+function draw() {
+  var C = M[md.get()], t = st.get(), fs = [C.s, C.v, C.a, C.j], cols = ['var(--blue)', 'var(--green)', 'var(--verm)', 'var(--pink)'];
+  Ps.forEach(function (p, i) { var ys = C.yr[i]; if (i === 3 && md.get() === 'to') ys = [-0.15, 0.05]; p.range(C.tr, ys); p.clear();
+    p.poly(p.g, p.fn(fs[i], C.tr[0], C.tr[1], 300), { stroke: cols[i], 'stroke-width': 2.8 }); p.line(p.g, t, ys[0], t, ys[1], { stroke: 'var(--muted)', 'stroke-dasharray': '3 3' }); p.dot(p.top, t, fs[i](t), 5.5); });
+  var a = C.a(t), j = C.j(t);
+  out([['t', fmt(t, 2) + ' s'], ['position s', fmt(C.s(t), 3) + ' ' + C.un[0]], ['velocity v', fmt(C.v(t), 3) + ' ' + C.un[1]], ['acceleration a', fmt(a, 3) + ' ' + C.un[2]], ['jerk j', fmt(j, 3) + ' ' + C.un[3]],
+       ['meaning', (C.v(t) * a > 0.0005 ? 'speeding up' : C.v(t) * a < -0.0005 ? 'slowing down' : 'speed momentarily steady') + '; ' + (j > 0 ? 'acceleration increasing (graph of s bends more and more upward)' : j < 0 ? 'acceleration decreasing' : 'acceleration constant')]],
+      md.get() === 'to' ? 'Each graph is the slope of the one above: v = s′, a = v′, j = a′. Here a &gt; 0 so the aircraft keeps speeding up, but j &lt; 0 so it gains speed less and less quickly. Passengers feel a as a push, and j as a change in that push.'
+                         : 'For s = t³: a = 6t changes sign at t = 0 (an inflection point of s) and the jerk is constant, j = 6 &gt; 0.');
+}
+st.range(0, 30); draw();
+})();
+</script>
+</body>
+</html>

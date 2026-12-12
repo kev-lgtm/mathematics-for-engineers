@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The derivative of an inverse function: reciprocal slopes</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The derivative of an inverse function: reciprocal slopes</h1><p>Reflect the graph of <span class="v">f</span> in the line <span class="v">y = x</span> to get the graph of <span class="v">f⁻¹</span>. The tangent at <span class="v">(a, f(a))</span> is reflected into the tangent at <span class="v">(f(a), a)</span>, and a reflection swaps rise and run, so the slope becomes <span class="v">1/f′(a)</span>.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.plane(svg,{x:[-3,6],y:[-3,6]}),cur='exp';
+var F={cube:['x³',function(x){return x*x*x;},function(x){return 3*x*x;},'∛x',[-2,2]],exp:['eˣ',function(x){return Math.exp(x);},function(x){return Math.exp(x);},'ln x',[-2,2]],sq:['x² (x &gt; 0)',function(x){return x*x;},function(x){return 2*x;},'√x',[0.2,2.4]],sin:['sin x (|x| ≤ π/2)',function(x){return Math.sin(x);},function(x){return Math.cos(x);},'arcsin x',[-1.4,1.4]]};
+var sg=KAI.seg({legend:'f',value:'exp',options:Object.keys(F).map(function(k){return {value:k,label:F[k][0].replace('&gt;','>')};}),onChange:function(k){cur=k;draw();}}),sa=KAI.slider({label:'a',min:-2,max:2.4,step:0.05,value:1,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sa.el);P.onResize(draw);
+function draw(){var D=F[cur],f=D[1],df=D[2],dom=D[4],c=KAI.clear(P.content),pts=[];
+var lo=cur==='sq'?0:cur==='sin'?-Math.PI/2:-3,hi=cur==='sin'?Math.PI/2:3;for(var i=0;i<=300;i++){var x=lo+(hi-lo)*i/300,y=f(x);if(Math.abs(y)<=7)pts.push([x,y]);}
+P.polyline(c,pts,{stroke:'var(--blue)','stroke-width':2.8});P.polyline(c,pts.map(function(p){return [p[1],p[0]];}),{stroke:'var(--verm)','stroke-width':2.8});P.line(c,[-3,-3],[6,6],{stroke:'var(--axis)','stroke-dasharray':'6 4','stroke-width':1.5});
+var a=KAI.clamp(sa.get(),dom[0],dom[1]),b=f(a),m=df(a);
+P.line(c,[a-4,b-4*m],[a+4,b+4*m],{stroke:'var(--blue)','stroke-width':1.6,'stroke-dasharray':'5 4'});
+if(Math.abs(m)>1e-9)P.line(c,[b-4/m,a-4],[b+4/m,a+4],{stroke:'var(--verm)','stroke-width':1.6,'stroke-dasharray':'5 4'});else P.line(c,[b,-4],[b,7],{stroke:'var(--verm)','stroke-width':1.6,'stroke-dasharray':'5 4'});
+P.line(c,[a,b],[b,a],{stroke:'var(--ink)','stroke-dasharray':'2 3','stroke-opacity':0.6});P.dot(c,[a,b],6.5,{fill:'var(--blue)',stroke:'var(--bg)','stroke-width':2});P.dot(c,[b,a],6.5,{fill:'var(--verm)',stroke:'var(--bg)','stroke-width':2});
+out([['<span class="blue">f = '+D[0]+'</span> at a = '+fmt(a,2),'f(a) = '+fmt(b,4)+',  f′(a) = <b>'+fmt(m,4)+'</b>'],['<span class="verm">f⁻¹ = '+D[3]+'</span> at '+fmt(b,3),Math.abs(m)<1e-9?'vertical tangent: (f⁻¹)′ does not exist':'(f⁻¹)′ = <b>'+fmt(1/m,4)+'</b>'],['1 / f′(a)',Math.abs(m)<1e-9?'—':fmt(1/m,4)]],'The rule (f⁻¹)′(f(a)) = 1/f′(a) gives, for example, (ln x)′ = 1/eʸ = 1/x at x = eʸ, and (arcsin x)′ = 1/cos y = 1/√(1 − x²). Where f′(a) = 0 the reflected tangent is vertical, so the inverse is not differentiable there.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

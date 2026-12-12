@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products of sines and cosines: why they integrate to zero</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Products of sines and cosines: why they integrate to zero</h1><p>A product such as sin ax · sin bx is a sum of two pure oscillations, and each oscillation integrates to 0 over a full period.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Set a = b and see the one case with non-zero area.</li>
+    <li>Switch to sin·cos: the area is always 0 over [0, 2π].</li>
+    <li>Hide and show the two components to see how they add to the product.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var P = L.plot(STAGE, { x: [0, 2 * Math.PI], y: [-1.15, 1.15], ratio: 0.5, xstep: Math.PI / 2, ystep: 0.5, xfmt: function (v) { var k = Math.round(v / (Math.PI / 2)); return k === 0 ? '0' : k === 4 ? '2π' : k === 2 ? 'π' : k === 1 ? 'π/2' : '3π/2'; } });
+var tp = L.choice({ label: 'product', value: 'ss', options: [['ss', 'sin·sin'], ['cc', 'cos·cos'], ['sc', 'sin·cos']], onChange: function () { draw(); } });
+var sa = L.slider({ label: 'a', min: 1, max: 8, step: 1, value: 3, digits: 0, onInput: function () { draw(); } });
+var sb = L.slider({ label: 'b', min: 1, max: 8, step: 1, value: 5, digits: 0, onInput: function () { draw(); } });
+var sp = L.check({ label: 'show the two cosine / sine components', value: true, onChange: function () { draw(); } });
+addc(tp, sa, sb, sp);
+function draw() {
+  var a = sa.get(), b = sb.get(), t = tp.get(); P.clear();
+  var prod = { ss: function (x) { return Math.sin(a * x) * Math.sin(b * x); }, cc: function (x) { return Math.cos(a * x) * Math.cos(b * x); }, sc: function (x) { return Math.sin(a * x) * Math.cos(b * x); } }[t];
+  var c1 = { ss: function (x) { return 0.5 * Math.cos((a - b) * x); }, cc: function (x) { return 0.5 * Math.cos((a - b) * x); }, sc: function (x) { return 0.5 * Math.sin((a - b) * x); } }[t];
+  var c2 = { ss: function (x) { return -0.5 * Math.cos((a + b) * x); }, cc: function (x) { return 0.5 * Math.cos((a + b) * x); }, sc: function (x) { return 0.5 * Math.sin((a + b) * x); } }[t];
+  var pos = P.fn(function (x) { return Math.max(0, prod(x)); }, 0, 2 * Math.PI, 1200), neg = P.fn(function (x) { return Math.min(0, prod(x)); }, 0, 2 * Math.PI, 1200);
+  P.area(P.g, pos, { fill: 'var(--fill)' }); P.area(P.g, neg, { fill: 'var(--fill2)' });
+  if (sp.get()) { P.poly(P.g, P.fn(c1, 0, 2 * Math.PI, 800), { stroke: 'var(--green)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }); P.poly(P.g, P.fn(c2, 0, 2 * Math.PI, 800), { stroke: 'var(--pink)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }); }
+  P.poly(P.g, P.fn(prod, 0, 2 * Math.PI, 1200), { stroke: 'var(--blue)', 'stroke-width': 2.4 });
+  var I = L.simpson(prod, 0, 2 * Math.PI, 4000), ex = (t === 'sc') ? 0 : (a === b ? Math.PI : 0);
+  var id = { ss: 'sin ax · sin bx = ½[cos(a−b)x − cos(a+b)x]', cc: 'cos ax · cos bx = ½[cos(a−b)x + cos(a+b)x]', sc: 'sin ax · cos bx = ½[sin(a+b)x + sin(a−b)x]' }[t];
+  out([['a, b', a + ', ' + b], ['∫₀^2π (product) dx', fmt(I, 5)], ['predicted by the sum formula', fmt(ex, 5)], ['a = b ?', a === b ? 'yes' : 'no']],
+      '<b>' + id + '</b><br>Blue is positive area, orange negative. Each component is a full oscillation over [0, 2π], so its integral vanishes unless its frequency is 0, which happens only for a = b. This is the orthogonality of sines and cosines used in Fourier series.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

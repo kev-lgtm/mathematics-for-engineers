@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Powers of sine: the reduction formula</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Powers of sine: the reduction formula</h1><p>Raise sin x to the power n and look at the area on [0, π]. Going from n − 2 to n multiplies the area by (n − 1)/n.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Step n through 2, 3, 4, … and check the ratio I(n)/I(n−2) = (n−1)/n.</li>
+    <li>Go to large n: the curve is a narrow spike and the area behaves like √(2π/n).</li>
+    <li>Compare odd and even n: the areas are rational and rational × π.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var P = L.plot(STAGE, { x: [0, Math.PI], y: [0, 1.1], ratio: 0.5, xstep: Math.PI / 4, ystep: 0.25, xfmt: function (v) { var k = Math.round(v / (Math.PI / 4)); return k === 0 ? '0' : k === 4 ? 'π' : k === 2 ? 'π/2' : k + 'π/4'; } });
+var sn = L.slider({ label: 'power n', min: 0, max: 30, step: 1, value: 4, digits: 0, onInput: function () { draw(); } });
+var sc = L.check({ label: 'also show sin<sup>n−2</sup> x', value: true, onChange: function () { draw(); } });
+addc(sn, sc);
+function In(n) { var a = (n % 2 ? 2 : Math.PI), k = n % 2 ? 1 : 0; if (n === 0) return Math.PI; if (n === 1) return 2; return (n - 1) / n * In(n - 2); }
+function draw() {
+  var n = sn.get(); P.clear();
+  if (sc.get() && n >= 2) P.poly(P.g, P.fn(function (x) { return Math.pow(Math.sin(x), n - 2); }, 0, Math.PI, 300), { stroke: 'var(--muted)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
+  var c = P.fn(function (x) { return Math.pow(Math.max(0, Math.sin(x)), n); }, 0, Math.PI, 400);
+  P.area(P.g, c, { fill: 'var(--fill)' });
+  P.poly(P.g, c, { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  var num = L.simpson(function (x) { return Math.pow(Math.max(0, Math.sin(x)), n); }, 0, Math.PI, 2000), red = In(n);
+  var rows = [['n', n], ['∫₀^π sin<sup>n</sup>x dx (numerical)', fmt(num, 5)], ['from the reduction formula', fmt(red, 5)]];
+  if (n >= 2) rows.push(['I<sub>n</sub> / I<sub>n−2</sub>', fmt(red / In(n - 2), 4) + '  =  (n−1)/n = ' + fmt((n - 1) / n, 4)]);
+  if (n >= 1) rows.push(['√(2π/n) (large-n estimate)', fmt(Math.sqrt(2 * Math.PI / n), 4)]);
+  out(rows, 'Each increase of n by 2 multiplies the area by (n−1)/n, the reduction formula I<sub>n</sub> = ((n−1)/n)·I<sub>n−2</sub>. The curve gets narrower and the area shrinks to zero slowly, like 1/√n.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

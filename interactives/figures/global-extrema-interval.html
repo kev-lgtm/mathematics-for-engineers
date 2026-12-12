@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global extrema on a closed interval</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Global extrema on a closed interval</h1><p>On [a, b] the largest and smallest values occur at the endpoints or at critical points inside. Drag the ends and watch which candidate wins.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>For x³ − 3x² + 1 on [−1, 3] the maximum 1 is reached twice and the minimum −3 twice.</li>
+    <li>Shrink the interval so that it contains no critical point: both extremes sit at the ends.</li>
+    <li>Change the function and find an interval where a critical point is not the winner.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FS = {
+  cub: { lab: 'x³ − 3x² + 1', f: function (x) { return x * x * x - 3 * x * x + 1; }, crit: [0, 2], xr: [-2.2, 4.2], yr: [-5.5, 5.5], a: -1, b: 3 },
+  q:   { lab: 'x⁴ − 4x²', f: function (x) { return Math.pow(x, 4) - 4 * x * x; }, crit: [-Math.SQRT2, 0, Math.SQRT2], xr: [-2.6, 2.6], yr: [-5, 6], a: -1, b: 2 },
+  r:   { lab: 'x / (1 + x²)', f: function (x) { return x / (1 + x * x); }, crit: [-1, 1], xr: [-4, 4], yr: [-0.8, 0.8], a: -3, b: 0.5 }
+};
+var P = L.plot(STAGE, { x: [-2.2, 4.2], y: [-5.5, 5.5], ratio: 0.55, xstep: 1, ystep: 1 });
+var fn = L.choice({ label: 'function', value: 'cub', options: [['cub', 'x³ − 3x² + 1'], ['q', 'x⁴ − 4x²'], ['r', 'x/(1+x²)']], onChange: function () { var F = FS[fn.get()]; sa.range(F.xr[0], F.xr[1] - 0.1); sb.range(F.xr[0] + 0.1, F.xr[1]); sa.set(F.a); sb.set(F.b); draw(); } });
+var sa = L.slider({ label: 'left end a', min: -2.2, max: 4.1, step: 0.01, value: -1, digits: 2, onInput: function () { if (sb.get() < sa.get() + 0.1) sb.set(sa.get() + 0.1); draw(); } });
+var sb = L.slider({ label: 'right end b', min: -2.1, max: 4.2, step: 0.01, value: 3, digits: 2, onInput: function () { if (sa.get() > sb.get() - 0.1) sa.set(sb.get() - 0.1); draw(); } });
+addc(fn, sa, sb);
+function draw() {
+  var F = FS[fn.get()], a = sa.get(), b = sb.get(); P.range(F.xr, F.yr); P.clear();
+  P.rect(P.g, a, F.yr[0], b, F.yr[1], { fill: 'var(--fill)', 'fill-opacity': 0.5 });
+  P.poly(P.g, P.fn(F.f, F.xr[0], F.xr[1], 500), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  var cand = [[a, 'left end'], [b, 'right end']]; F.crit.forEach(function (c) { if (c > a && c < b) cand.push([c, 'critical point']); });
+  var vals = cand.map(function (c) { return F.f(c[0]); }), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), tol = 1e-9;
+  cand.forEach(function (c, i) { var v = vals[i], col = Math.abs(v - mx) < tol ? 'var(--green)' : Math.abs(v - mn) < tol ? 'var(--verm)' : 'var(--orange)'; P.line(P.g, c[0], F.yr[0], c[0], v, { stroke: col, 'stroke-dasharray': '3 3' }); P.dot(P.top, c[0], v, 6.5, { fill: col }); });
+  var rows = cand.map(function (c, i) { var v = vals[i], tag = Math.abs(v - mx) < tol ? ' <span class="ok">max</span>' : Math.abs(v - mn) < tol ? ' <span class="bad">min</span>' : ''; return ['x = ' + fmt(c[0], 3) + ' (' + c[1] + ')', fmt(v, 4) + tag]; });
+  rows.push(['global maximum on [a, b]', '<span class="ok">' + fmt(mx, 4) + '</span>']); rows.push(['global minimum on [a, b]', '<span class="bad">' + fmt(mn, 4) + '</span>']);
+  out(rows, 'On a closed interval the extreme values are found among the endpoints and the critical points inside: compare these values. Drag the ends and watch the winner change; green = largest, red = smallest. For x³ − 3x² + 1 on [−1, 3] the maximum 1 is attained twice.');
+}
+sa.range(-2.2, 4.1); sb.range(-2.1, 4.2); draw();
+})();
+</script>
+</body>
+</html>

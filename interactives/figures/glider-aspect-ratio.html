@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why gliders have long wings: the induced drag and the limit AR → ∞</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Why gliders have long wings: the induced drag and the limit AR → ∞</h1><p>The drag coefficient is <span class="v">C<sub>D</sub> = C<sub>D0</sub> + C<sub>L</sub>²/(π·e·AR)</span>. As the aspect ratio <span class="v">AR</span> grows, the induced part shrinks to 0 and <span class="v">C<sub>D</sub></span> tends to the parasite drag <span class="v">C<sub>D0</sub></span> (a horizontal asymptote).</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[0,40],y:[0,0.1],xstep:10,ystep:0.02,ratio:0.5});
+function S_(l,mn,mx,v,st,dg,u){return KAI.slider({label:l,min:mn,max:mx,step:st,value:v,digits:dg,unit:u,onInput:function(){draw();}});}
+var sa=S_('aspect ratio AR',4,40,20,1,0,''),s0=S_('parasite drag C<sub>D0</sub>',0.01,0.04,0.02,0.005,3,''),se=S_('Oswald efficiency e',0.7,1,0.85,0.05,2,''),sl=S_('lift coefficient C<sub>L</sub>',0.2,1.2,0.8,0.1,1,'');
+KAI.$('#ctl').append(sa.el,s0.el,se.el,sl.el);P.onResize(draw);
+function draw(){var AR=sa.get(),c0=s0.get(),e=se.get(),cl=sl.get(),c=KAI.clear(P.content),cu=[],cd=function(a){return c0+cl*cl/(Math.PI*e*a);};
+P.line(c,[0,c0],[40,c0],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.8});for(var a=4;a<=40;a+=0.25)cu.push([a,cd(a)]);P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+P.dot(c,[AR,cd(AR)],7,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});var ind=cl*cl/(Math.PI*e*AR);
+out([['C<sub>D</sub> at AR = '+AR,fmt(cd(AR),4)],['induced part C<sub>L</sub>²/(π e AR)',fmt(ind,4)+'  ('+fmt(100*ind/cd(AR),0)+' % of the drag)'],['<span class="verm">limit as AR → ∞</span>','C<sub>D0</sub> = '+fmt(c0,3)],['lift-to-drag ratio L/D = C<sub>L</sub>/C<sub>D</sub>',fmt(cl/cd(AR),1)],['best glide ratio ½√(π e AR / C<sub>D0</sub>)',fmt(0.5*Math.sqrt(Math.PI*e*AR/c0),1)]],'Doubling the span at fixed wing area quadruples AR and cuts the induced drag to a quarter: this is why sailplanes have very long, slender wings. But the curve flattens towards C<sub>D0</sub>, so more span gives ever smaller gains.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

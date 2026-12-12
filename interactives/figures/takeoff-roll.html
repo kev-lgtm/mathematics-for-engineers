@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takeoff roll: distance is the area under the speed curve</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Takeoff roll: distance is the area under the speed curve</h1><p>v(t) = 70(1 − e^(−t/20)) m/s. The shaded area up to the liftoff time is the ground roll; the slope of v is the acceleration, which gives the net force.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Press Play with liftoff speed 60 m/s: T ≈ 38.9 s and s ≈ 1524 m.</li>
+    <li>Raise the liftoff speed to 63 m/s: the ground roll increases by about 29 %.</li>
+    <li>Watch how the slope (acceleration) falls while the speed rises.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var VINF = 70, TAU = 20, MASS = 1100;
+var P1 = L.plot(STAGE, { x: [0, 60], y: [0, 78], ratio: 0.46, xstep: 10, ystep: 10, xlabel: 't (s)', ylabel: 'v (m/s)', mb: 26 });
+var P2 = L.plot(STAGE, { x: [0, 2900], y: [0, 1], ratio: 0.2, xstep: 500, ystep: 1, xlabel: 'distance s (m)', ml: 40, mb: 26, yfmt: function () { return ''; } });
+var st = L.slider({ label: 'time t (s)', min: 0, max: 60, step: 0.1, value: 20, digits: 1, onInput: function () { draw(); } });
+var sv = L.slider({ label: 'liftoff speed (m/s)', min: 40, max: 66, step: 1, value: 60, digits: 0, onInput: function () { draw(); } });
+var pl = L.h('button', { type: 'button', 'class': 'btn' }, 'Play'), timer = null;
+pl.addEventListener('click', function () {
+  if (timer) { clearInterval(timer); timer = null; pl.textContent = 'Play'; return; }
+  if (st.get() >= 59.5) st.set(0); pl.textContent = 'Pause';
+  timer = setInterval(function () { var t = st.get() + 0.35; if (t > 60) { clearInterval(timer); timer = null; pl.textContent = 'Play'; t = 60; } st.set(t); draw(); }, 40);
+});
+addc(st, sv); CTL.appendChild(pl);
+P1.drag(function (x) { st.set(Math.max(0, Math.min(60, x))); draw(); });
+function draw() {
+  var VL = sv.get(), T = -TAU * Math.log(1 - VL / VINF), t = st.get(), tt = Math.min(t, T);
+  var v = function (x) { return VINF * (1 - Math.exp(-x / TAU)); }, S = function (x) { return VINF * (x - TAU * (1 - Math.exp(-x / TAU))); };
+  P1.clear(); P2.clear();
+  P1.area(P1.g, [[0, 0]].concat(P1.fn(v, 0, tt, 300), [[tt, 0]]), { fill: 'var(--fill)' });
+  P1.line(P1.g, 0, VINF, 60, VINF, { stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.2 });
+  P1.line(P1.g, 0, VL, T, VL, { stroke: 'var(--verm)', 'stroke-dasharray': '4 3', 'stroke-width': 1.2 }); P1.line(P1.g, T, 0, T, VL, { stroke: 'var(--verm)', 'stroke-dasharray': '4 3', 'stroke-width': 1.2 });
+  P1.poly(P1.g, P1.fn(v, 0, 60, 400), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  var a = (VINF / TAU) * Math.exp(-tt / TAU), d = 7; P1.line(P1.g, tt - d, v(tt) - a * d, tt + d, v(tt) + a * d, { stroke: 'var(--orange)', 'stroke-width': 2.2 });
+  P1.dot(P1.top, tt, v(tt), 5.5); P1.dot(P1.top, T, VL, 4.5, { fill: 'var(--verm)' }); P1.text(P1.top, T, VL, 'liftoff', { fill: 'var(--verm)', dx: 8, dy: 16 });
+  // runway strip with the aircraft
+  var sT = S(T), sNow = S(tt), x0 = P2.X(0), x1 = P2.X(2900), yy = P2.Y(0.5);
+  P2.top.appendChild(s('rect', { x: x0, y: yy - 4, width: x1 - x0, height: 8, fill: 'var(--grid)', stroke: 'var(--line)' }));
+  P2.line(P2.top, sT, 0.15, sT, 0.85, { stroke: 'var(--verm)', 'stroke-width': 2, 'stroke-dasharray': '3 3' });
+  var px = P2.X(sNow), air = t > T, gy = air ? yy - 18 : yy - 4;
+  var G = s('g', { transform: 'translate(' + px + ',' + gy + ')' });
+  G.appendChild(s('path', { d: 'M-26 -8 L-34 -26 L-26 -26 L-14 -10 Z', fill: 'var(--blue)' }));
+  G.appendChild(s('ellipse', { cx: 0, cy: -9, rx: 28, ry: 7, fill: 'var(--blue)', stroke: 'var(--bg)', 'stroke-width': 1 }));
+  G.appendChild(s('path', { d: 'M-4 -10 L8 -10 L-6 -2 L-12 -2 Z', fill: 'var(--sky)', stroke: 'var(--bg)', 'stroke-width': 0.8 }));
+  G.appendChild(s('circle', { cx: -8, cy: 0, r: 2.5, fill: 'var(--fg)' })); G.appendChild(s('circle', { cx: 12, cy: 0, r: 2.5, fill: 'var(--fg)' }));
+  P2.top.appendChild(G);
+  var sRoll = S(T);
+  out([['liftoff time T', fmt(T, 2) + ' s'], ['ground roll s(T)', fmt(sRoll, 0) + ' m'], ['time t', fmt(t, 1) + ' s' + (t > T ? '  (airborne)' : '')], ['speed v(t)', fmt(v(tt), 2) + ' m/s'],
+       ['distance so far = area', fmt(sNow, 1) + ' m'], ['acceleration v′ (slope)', fmt(a, 3) + ' m/s²'], ['net force m·v′ (m = 1100 kg)', fmt(MASS * a, 0) + ' N'], ['average speed s/T', fmt(sRoll / T, 2) + ' m/s']],
+      'The distance is the area under the speed curve. Try 60 m/s (the book example: T ≈ 38.9 s, s ≈ 1524 m) and then 63 m/s: a 5 % higher liftoff speed needs about 29 % more runway.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

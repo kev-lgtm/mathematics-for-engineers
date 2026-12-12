@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antiderivatives as a family of curves: slope field</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Antiderivatives as a family of curves: slope field</h1><p>At every point the short segment has slope f(x). An antiderivative is a curve that follows the segments, and all of them differ by a vertical shift. Choose f, slide the constant C, or click a point to pick the curve through it.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Click different points for f(x) = x: each click selects the one parabola through that point.</li>
+    <li>Switch to 1/x and give C₁ and C₂ different values: the curve is still an antiderivative on both sides of 0.</li>
+    <li>Check that F′(x₀) equals f(x₀) for every choice of C.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var FS = {
+  x:    { f: function (x) { return x; }, F: function (x) { return x * x / 2; }, xr: [-3, 3], yr: [-3, 6], fl: 'x', Fl: '½x²' },
+  cos:  { f: Math.cos, F: Math.sin, xr: [-7, 7], yr: [-4, 4], fl: 'cos x', Fl: 'sin x' },
+  poly: { f: function (x) { return x * x - 1; }, F: function (x) { return x * x * x / 3 - x; }, xr: [-3, 3], yr: [-5, 5], fl: 'x² − 1', Fl: '⅓x³ − x' },
+  inv:  { f: function (x) { return 1 / x; }, F: function (x) { return Math.log(Math.abs(x)); }, xr: [-4, 4], yr: [-4, 4], fl: '1/x', Fl: 'ln|x|', two: true }
+};
+var P = L.plot(STAGE, { x: [-3, 3], y: [-3, 6], ratio: 0.62, xstep: 1, ystep: 1 });
+var key = L.choice({ label: 'integrand f(x)', value: 'x', options: [['x', 'x'], ['cos', 'cos x'], ['poly', 'x² − 1'], ['inv', '1/x']], onChange: function () { draw(); } });
+var sC = L.slider({ label: 'constant C', min: -4, max: 4, step: 0.05, value: 1.5, digits: 2, onInput: function () { draw(); } });
+var sC2 = L.slider({ label: 'constant C₂ (for x &lt; 0)', min: -4, max: 4, step: 0.05, value: -1, digits: 2, onInput: function () { draw(); } });
+addc(key, sC, sC2);
+CTL.appendChild(h('p', { 'class': 'note', html: 'Click or drag on the graph: the curve through that point is chosen for you.' }));
+var x0 = 1;
+function draw() {
+  var d = FS[key.get()], C1 = sC.get(), C2 = sC2.get();
+  P.range(d.xr, d.yr); P.clear(); sC2.hide(!d.two);
+  sC.el.firstChild.innerHTML = d.two ? 'constant C₁ (for x &gt; 0)' : 'constant C';
+  var nx = 23, ny = 15, i, j;
+  for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) {
+    var x = d.xr[0] + (i + 0.5) * (d.xr[1] - d.xr[0]) / nx, y = d.yr[0] + (j + 0.5) * (d.yr[1] - d.yr[0]) / ny;
+    if (d.two && Math.abs(x) < 0.08) continue;
+    var dxp = P.sx(), dyp = -d.f(x) * P.sy(), n = Math.hypot(dxp, dyp), ux = dxp / n, uy = dyp / n, cx = P.X(x), cy = P.Y(y);
+    P.g.appendChild(s('line', { x1: cx - ux * 8, y1: cy - uy * 8, x2: cx + ux * 8, y2: cy + uy * 8, stroke: 'var(--muted)', 'stroke-width': 1.1, opacity: 0.7 }));
+  }
+  for (var c = -4; c <= 4; c++) P.poly(P.g, P.fn(function (x) { return d.F(x) + c; }, d.xr[0], d.xr[1], 400), { stroke: 'var(--blue)', 'stroke-width': 1, opacity: 0.3 });
+  var Cof = function (x) { return d.two && x < 0 ? C2 : C1; };
+  P.poly(P.g, P.fn(function (x) { return d.F(x) + Cof(x); }, d.xr[0], d.xr[1], 600), { stroke: 'var(--verm)', 'stroke-width': 3 });
+  var y0 = d.F(x0) + Cof(x0);
+  P.dot(P.top, x0, y0, 6);
+  var hh = 1e-4, num = (d.F(x0 + hh) - d.F(x0 - hh)) / (2 * hh);
+  out([['f(x)', d.fl], ['F(x)', d.Fl + ' + C' + (d.two ? '<sub>1,2</sub>' : '')],
+       ['C' + (d.two ? '₁ (x&gt;0)' : ''), fmt(C1, 2)], d.two ? ['C₂ (x&lt;0)', fmt(C2, 2)] : ['point', '(' + fmt(x0, 2) + ', ' + fmt(y0, 2) + ')'],
+       ['F′(x₀) (numerical)', fmt(num, 4)], ['f(x₀)', fmt(d.f(x0), 4)]],
+      d.two ? 'On each side of 0 the constant is free: every pair (C₁, C₂) gives an antiderivative of 1/x on its whole domain.'
+            : 'Shifting the red curve up or down never changes its slope at any x: the segments of the field stay tangent.');
+}
+P.drag(function (x, y) {
+  var d = FS[key.get()]; if (x < d.xr[0] || x > d.xr[1]) return;
+  if (d.two && Math.abs(x) < 0.05) return;
+  x0 = x; var c = Math.max(-4, Math.min(4, y - d.F(x)));
+  if (d.two && x < 0) sC2.set(c); else sC.set(c);
+  draw();
+});
+draw();
+})();
+</script>
+</body>
+</html>

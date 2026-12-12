@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Area between curves: vertical or horizontal strips</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Area between curves: vertical or horizontal strips</h1><p>Choose the direction of the strips and see how many integrals are needed. Where the boundary changes, one integral becomes two.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Region A: compare the number of integrals for vertical and horizontal strips.</li>
+    <li>Region C: the top and bottom curves swap at x = 0.</li>
+    <li>Move the highlighted strip to read off ‘top − bottom’ or ‘right − left’.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var sq = Math.sqrt;
+var EX = {
+  A: { lab: 'bounded by x = y² and y = x − 2', exact: 4.5, xr: [-0.3, 4.6], yr: [-1.7, 2.6],
+       v: [[0, 1, function (x) { return -sq(x); }, function (x) { return sq(x); }], [1, 4, function (x) { return x - 2; }, function (x) { return sq(x); }]],
+       hz: [[-1, 2, function (y) { return y * y; }, function (y) { return y + 2; }]], vbreak: [1], hbreak: [] },
+  B: { lab: 'between y = x and y = x²', exact: 1 / 6, xr: [-0.15, 1.25], yr: [-0.15, 1.2],
+       v: [[0, 1, function (x) { return x * x; }, function (x) { return x; }]], hz: [[0, 1, function (y) { return y; }, function (y) { return sq(y); }]], vbreak: [], hbreak: [] },
+  C: { lab: 'between y = x³ and y = x (they cross)', exact: 0.5, xr: [-1.3, 1.3], yr: [-1.2, 1.2],
+       v: [[-1, 0, function (x) { return x; }, function (x) { return x * x * x; }], [0, 1, function (x) { return x * x * x; }, function (x) { return x; }]],
+       hz: [[-1, 0, function (y) { return Math.cbrt(y); }, function (y) { return y; }], [0, 1, function (y) { return y; }, function (y) { return Math.cbrt(y); }]], vbreak: [0], hbreak: [0] }
+};
+var P = L.plot(STAGE, { x: [-0.3, 4.6], y: [-1.7, 2.6], ratio: 0.62, xstep: 1, ystep: 1, xlabel: 'x', ylabel: 'y' });
+var ex = L.choice({ label: 'region', value: 'A', options: [['A', 'parabola &amp; line'], ['B', 'x and x²'], ['C', 'x³ and x']], onChange: function () { draw(); } });
+var dr = L.choice({ label: 'strips', value: 'v', options: [['v', 'vertical (dx)'], ['h', 'horizontal (dy)']], onChange: function () { draw(); } });
+var sn = L.slider({ label: 'strips (about)', min: 4, max: 60, step: 1, value: 14, digits: 0, onInput: function () { draw(); } });
+var sp = L.slider({ label: 'highlighted strip position', min: 0, max: 1, step: 0.005, value: 0.45, digits: 2, onInput: function () { draw(); } });
+addc(ex, dr, sn, sp);
+function draw() {
+  var E = EX[ex.get()], vert = dr.get() === 'v', pcs = vert ? E.v : E.hz, brk = vert ? E.vbreak : E.hbreak, n = sn.get();
+  P.range(E.xr, E.yr); P.clear();
+  // region (from the vertical description) as a faint backdrop, boundaries drawn on top
+  E.v.forEach(function (p) { var lo = P.fn(p[2], p[0], p[1], 120), up = P.fn(p[3], p[0], p[1], 120).reverse(); P.area(P.g, lo.concat(up), { fill: 'var(--fill)', opacity: 0.35 }); });
+  var tot = 0; pcs.forEach(function (p) { tot += p[1] - p[0]; });
+  var lo_ = pcs[0][0], area = 0, hit = null, target = lo_ + sp.get() * tot, acc = lo_, strips = [];
+  pcs.forEach(function (p) {
+    var k = Math.max(1, Math.round(n * (p[1] - p[0]) / tot)), d = (p[1] - p[0]) / k;
+    for (var i = 0; i < k; i++) { var t1 = p[0] + i * d, t2 = t1 + d, tm = (t1 + t2) / 2, a = p[2](tm), b = p[3](tm); strips.push({ t1: t1, t2: t2, a: a, b: b, d: d }); area += (b - a) * d; }
+  });
+  var cum = 0, tgt = sp.get() * tot, hi = 0, acc2 = 0;
+  strips.forEach(function (st, i) { var w = st.t2 - st.t1; if (tgt >= acc2 && tgt <= acc2 + w + 1e-12 && !hit) { hit = i; } acc2 += w; });
+  if (hit == null) hit = strips.length - 1;
+  strips.forEach(function (st, i) {
+    var s2 = i === hit ? { fill: 'var(--fill2)', stroke: 'var(--orange)', 'stroke-width': 1.6 } : { fill: 'var(--fill)', stroke: 'var(--blue)', 'stroke-width': 0.6 };
+    if (vert) P.rect(P.g, st.t1, st.a, st.t2, st.b, s2); else P.rect(P.g, st.a, st.t1, st.b, st.t2, s2);
+  });
+  E.v.forEach(function (p) { P.poly(P.g, P.fn(p[2], p[0], p[1], 300), { stroke: 'var(--verm)', 'stroke-width': 2.6 }); P.poly(P.g, P.fn(p[3], p[0], p[1], 300), { stroke: 'var(--blue)', 'stroke-width': 2.6 }); });
+  brk.forEach(function (b) { if (vert) P.line(P.g, b, E.yr[0], b, E.yr[1], { stroke: 'var(--muted)', 'stroke-dasharray': '6 4', 'stroke-width': 1.3 }); else P.line(P.g, E.xr[0], b, E.xr[1], b, { stroke: 'var(--muted)', 'stroke-dasharray': '6 4', 'stroke-width': 1.3 }); });
+  var hs = strips[hit], ln = hs.b - hs.a;
+  out([['strips', strips.length], ['integrals needed', '<span class="' + (pcs.length > 1 ? 'bad' : 'ok') + '">' + pcs.length + '</span>' + (pcs.length > 1 ? '  (boundary changes)' : '')],
+       ['highlighted strip length', fmt(ln, 4) + (vert ? '  = top − bottom' : '  = right − left')], ['strip width', fmt(hs.d, 4)], ['sum of strip areas', fmt(area, 4)], ['exact area', fmt(E.exact, 4)]],
+      E.lab + '. ' + (ex.get() === 'A' ? 'With vertical strips the lower boundary changes at x = 1, so two integrals are needed; horizontal strips need only one: ∫(y + 2 − y²) dy from −1 to 2.' : ex.get() === 'C' ? 'The curves cross at x = 0, so top and bottom swap: the integrand must be written as |top − bottom| on each side.' : 'Both directions work here; choose the one that gives simpler integrals.'));
+}
+draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumes of revolution: washers and shells</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Volumes of revolution: washers and shells</h1><p>Rotate the solid, cut it into n slices and see how the slice volumes add up to the integral. Discs and washers revolve about the x-axis; shells revolve about the y-axis.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Increase n and watch the sum of slice volumes approach the exact volume.</li>
+    <li>Switch between washers and shells for the same region.</li>
+    <li>Drag the picture to look at the solid from the side and from above.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var EXS = {
+  a: { lab: 'y = √x, 0 ≤ x ≤ 4', out: Math.sqrt, inn: function () { return 0; }, a: 0, b: 4 },
+  b: { lab: 'y = x and y = x², 0 ≤ x ≤ 1', out: function (x) { return x; }, inn: function (x) { return x * x; }, a: 0, b: 1 },
+  c: { lab: 'y = sin x, 0 ≤ x ≤ π', out: Math.sin, inn: function () { return 0; }, a: 0, b: Math.PI }
+};
+var W = 600, H = 430, svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' }); STAGE.appendChild(svg);
+var yaw = -0.55, pit = 0.38;
+var ex = L.choice({ label: 'region', value: 'a', options: [['a', '√x'], ['b', 'x and x²'], ['c', 'sin x']], onChange: function () { draw(); } });
+var md = L.choice({ label: 'method', value: 'disk', options: [['disk', 'disks / washers (about the x-axis)'], ['shell', 'shells (about the y-axis)']], onChange: function () { draw(); } });
+var sn = L.slider({ label: 'number of slices n', min: 2, max: 60, step: 1, value: 10, digits: 0, onInput: function () { sk.range(1, sn.get()); if (sk.get() > sn.get()) sk.set(sn.get()); draw(); } });
+var sk = L.slider({ label: 'highlighted slice', min: 1, max: 10, step: 1, value: 4, digits: 0, onInput: function () { draw(); } });
+var all = L.check({ label: 'show all slices', value: true, onChange: function () { draw(); } });
+addc(ex, md, sn, sk, all);
+CTL.appendChild(h('p', { 'class': 'note', html: 'Drag the picture to rotate the solid.' }));
+var drag = null;
+svg.addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY, yaw, pit]; try { svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+svg.addEventListener('pointermove', function (e) { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0]) * 0.01; pit = Math.max(-1.45, Math.min(1.45, drag[3] + (e.clientY - drag[1]) * 0.01)); draw(); });
+svg.addEventListener('pointerup', function () { drag = null; }); svg.addEventListener('pointercancel', function () { drag = null; });
+function draw() {
+  var E = EXS[ex.get()], disk = md.get() === 'disk', n = sn.get(), k = Math.min(sk.get(), n), a = E.a, b = E.b, dx = (b - a) / n, i, j;
+  var ymax = 0; for (i = 0; i <= 100; i++) ymax = Math.max(ymax, E.out(a + (b - a) * i / 100));
+  var cx, cy, cz = 0, ext;
+  if (disk) { cx = (a + b) / 2; cy = 0; ext = Math.max(b - a, 2 * ymax); } else { cx = 0; cy = ymax / 2; ext = Math.max(2 * b, ymax); }
+  var sc = 330 / ext, cyaw = Math.cos(yaw), syaw = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+  function pr(p) { var X = p[0] - cx, Y = p[1] - cy, Z = p[2] - cz, x1 = X * cyaw + Z * syaw, z1 = -X * syaw + Z * cyaw, y2 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp; return [W / 2 + x1 * sc, H / 2 - y2 * sc, z2]; }
+  var rev = function (x, r, th) { return disk ? [x, r * Math.cos(th), r * Math.sin(th)] : [r * Math.cos(th), x, r * Math.sin(th)]; };   // disk: (axis position, radius); shell: (height, radius)
+  function pathOf(pts, close) { var d = ''; pts.forEach(function (q, t) { var p = pr(q); d += (t ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }); return d + (close ? 'Z' : ''); }
+  function ring(x, r, N) { var pts = []; for (var t = 0; t < (N || 72); t++) pts.push(rev(x, r, 2 * Math.PI * t / (N || 72))); return pts; }
+  L.clear(svg);
+  // axis of revolution
+  var ax = disk ? [[a - 0.1 * (b - a), 0, 0], [b + 0.1 * (b - a), 0, 0]] : [[0, -0.05 * ymax, 0], [0, ymax * 1.12, 0]];
+  svg.appendChild(s('path', { d: pathOf(ax), stroke: 'var(--muted)', 'stroke-width': 1.4, 'stroke-dasharray': '6 4', fill: 'none' }));
+  // generating region in the plane z = 0
+  var reg = []; for (i = 0; i <= 80; i++) { var xx = a + (b - a) * i / 80; reg.push([xx, E.out(xx), 0]); } for (i = 80; i >= 0; i--) { var x2 = a + (b - a) * i / 80; reg.push([x2, E.inn(x2), 0]); }
+  svg.appendChild(s('path', { d: pathOf(reg, true), fill: 'var(--fill)', stroke: 'var(--blue)', 'stroke-width': 2 }));
+  // wireframe of the solid: meridians and a few circles
+  var curveO = []; for (i = 0; i <= 60; i++) { var xt = a + (b - a) * i / 60; curveO.push(xt); }
+  for (j = 1; j < 8; j++) { var th = 2 * Math.PI * j / 8;
+    svg.appendChild(s('path', { d: pathOf(curveO.map(function (xt) { return disk ? rev(xt, E.out(xt), th) : rev(E.out(xt), xt, th); })), stroke: 'var(--muted)', 'stroke-width': 0.8, opacity: 0.55, fill: 'none' })); }
+  var hasInner = false; for (i = 0; i <= 50; i++) if (Math.abs(E.inn(a + (b - a) * i / 50)) > 1e-9) hasInner = true;
+  if (hasInner) {
+    for (j = 1; j < 8; j += 2) { var th2 = 2 * Math.PI * j / 8;
+      svg.appendChild(s('path', { d: pathOf(curveO.map(function (xt) { return disk ? rev(xt, E.inn(xt), th2) : rev(E.inn(xt), xt, th2); })), stroke: 'var(--verm)', 'stroke-width': 0.8, opacity: 0.5, 'stroke-dasharray': '3 3', fill: 'none' })); }
+  }
+  var nc = 6; for (j = 0; j <= nc; j++) { var xc = a + (b - a) * j / nc; if (disk) svg.appendChild(s('path', { d: pathOf(ring(xc, E.out(xc)), true), stroke: 'var(--muted)', 'stroke-width': 0.8, opacity: 0.5, fill: 'none' })); else if (xc > 0) svg.appendChild(s('path', { d: pathOf(ring(E.out(xc), xc), true), stroke: 'var(--muted)', 'stroke-width': 0.8, opacity: 0.5, fill: 'none' })); }
+  // slices
+  var vol = 0, sliceV = 0;
+  for (i = 0; i < n; i++) {
+    var x1 = a + i * dx, xe = x1 + dx, xm = x1 + dx / 2, Ro = E.out(xm), Ri = E.inn(xm), hi = (i + 1 === k);
+    var vi = disk ? Math.PI * (Ro * Ro - Ri * Ri) * dx : 2 * Math.PI * xm * (Ro - Ri) * dx; vol += vi; if (hi) sliceV = vi;
+    if (!hi && all.get() && n <= 40) {
+      if (disk) svg.appendChild(s('path', { d: pathOf(ring(xm, E.out(xm)), true), stroke: 'var(--blue)', 'stroke-width': 0.9, opacity: 0.55, fill: 'none' }));
+      else svg.appendChild(s('path', { d: pathOf(ring(E.out(xm), xm), true), stroke: 'var(--blue)', 'stroke-width': 0.9, opacity: 0.55, fill: 'none' }));
+    }
+  }
+  // highlighted slice
+  var xs1 = a + (k - 1) * dx, xs2 = xs1 + dx, xsm = (xs1 + xs2) / 2, st = { fill: 'var(--orange)', 'fill-opacity': 0.55, stroke: 'var(--verm)', 'stroke-width': 1.3, 'fill-rule': 'evenodd' };
+  if (disk) {
+    [xs1, xs2].forEach(function (xv) { var xe_ = xv === xs1 ? xsm : xsm; var Ro = E.out(xsm), Ri = E.inn(xsm), d = pathOf(ring(xv, Ro), true) + (Ri > 1e-9 ? pathOf(ring(xv, Ri), true) : ''); svg.appendChild(s('path', Object.assign({ d: d }, st))); });
+    var Ro1 = E.out(xsm); for (j = 0; j < 12; j++) { var t2 = 2 * Math.PI * j / 12; svg.appendChild(s('path', { d: pathOf([rev(xs1, Ro1, t2), rev(xs2, Ro1, t2)]), stroke: 'var(--verm)', 'stroke-width': 1.2, fill: 'none' })); }
+  } else {
+    var top = E.out(xsm), bot = E.inn(xsm), quads = [];
+    [xs1, xs2].forEach(function (rr) { for (j = 0; j < 48; j++) { var t0 = 2 * Math.PI * j / 48, t1 = 2 * Math.PI * (j + 1) / 48, P4 = [[rr * Math.cos(t0), bot, rr * Math.sin(t0)], [rr * Math.cos(t1), bot, rr * Math.sin(t1)], [rr * Math.cos(t1), top, rr * Math.sin(t1)], [rr * Math.cos(t0), top, rr * Math.sin(t0)]]; quads.push([P4.map(pr).reduce(function (m, p) { return m + p[2]; }, 0), pathOf(P4, true)]); } });
+    quads.sort(function (p, q) { return p[0] - q[0]; });
+    quads.forEach(function (q) { svg.appendChild(s('path', { d: q[1], fill: 'var(--orange)', 'fill-opacity': 0.5, stroke: 'var(--verm)', 'stroke-width': 0.4 })); });
+    svg.appendChild(s('path', Object.assign({ d: pathOf(ring(top, xs2), true) + pathOf(ring(top, xs1), true) }, st)));
+  }
+  var exact = disk ? L.simpson(function (x) { return Math.PI * (Math.pow(E.out(x), 2) - Math.pow(E.inn(x), 2)); }, a, b, 600) : L.simpson(function (x) { return 2 * Math.PI * x * (E.out(x) - E.inn(x)); }, a, b, 600);
+  out([['region', E.lab], ['method', disk ? 'washers about the x-axis' : 'cylindrical shells about the y-axis'], ['slice ' + k + ': x from ' + fmt(xs1, 3) + ' to ' + fmt(xs2, 3), ''],
+       ['volume of that slice', fmt(sliceV, 4)], ['sum of all n slices', fmt(vol, 4)], ['exact volume', fmt(exact, 4)], ['relative error', fmt(Math.abs(vol - exact) / exact * 100, 2) + ' %']],
+      disk ? 'Each slice is a thin washer of volume π(R² − r²)·Δx, with R the outer and r the inner radius at x. Adding them is the integral V = π∫(R² − r²) dx.'
+           : 'Each slice is a thin cylindrical shell of volume 2π·x·(height)·Δx. Adding them is the integral V = 2π∫ x·h(x) dx; no washers needed even when the region is revolved about the y-axis.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

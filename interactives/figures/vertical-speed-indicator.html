@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The altimeter and the vertical-speed indicator: the chain rule at work</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The altimeter and the vertical-speed indicator: the chain rule at work</h1><p>Pressure depends on height, <span class="v">p = p(h)</span>, and height depends on time, so <span class="v">dp/dt = p′(h)·dh/dt</span>. The vertical-speed indicator senses <span class="v">dp/dt</span> and divides by <span class="v">p′(h)</span> (the inverse-function rule) to display the climb rate.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[0,11],y:[200,1100],xstep:1,ystep:200,ratio:0.55});
+var k=2.25577e-5,n=5.25588,p0=101325;function p(hm){return p0*Math.pow(1-k*hm,n);}function dp(hm){return -n*k*p0*Math.pow(1-k*hm,n-1);}
+var sh=KAI.slider({label:'height h',min:0,max:11,step:0.5,value:3,digits:1,unit:' km',onInput:function(){draw();}}),sv=KAI.slider({label:'climb rate dh/dt',min:-10,max:10,step:0.5,value:5,digits:1,unit:' m/s',onInput:function(){draw();}});
+KAI.$('#ctl').append(sh.el,sv.el);P.onResize(draw);
+function draw(){var hk=sh.get(),vr=sv.get(),c=KAI.clear(P.content),cu=[];for(var i=0;i<=110;i++)cu.push([i/10,p(i*100)/100]);P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+var pp=p(hk*1000)/100,sl=dp(hk*1000)/100*1000;P.line(c,[hk-3,pp-3*sl],[hk+3,pp+3*sl],{stroke:'var(--green)','stroke-width':2.2});P.dot(c,[hk,pp],6.5,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+var d=dp(hk*1000),dpdt=d*vr;
+out([['p(h)',fmt(pp,1)+' hPa'],['<span class="green">p′(h)</span> (slope of the tangent)',fmt(d,3)+' Pa/m'],['metres per hPa  100/|p′|',fmt(100/Math.abs(d),2)+' m'],['<b>dp/dt = p′(h)·dh/dt</b>',fmt(dpdt,2)+' Pa/s'],['VSI shows',fmt(vr*196.85,0)+' ft/min'],['recovered dh/dt = (dp/dt)/p′',fmt(dpdt/d,2)+' m/s']],'At sea level p′(0) = −12.01 Pa/m, so 1 hPa is about 8.3 m of height. A climb of 5 m/s (984 ft/min) lowers the pressure by 60.1 Pa each second there. Higher up p′ is smaller in size, so the same climb gives a smaller dp/dt and the instrument must scale accordingly: dh/dt = (dp/dt)/p′(h). The green line is the tangent; its slope is p′(h) in hPa per km.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

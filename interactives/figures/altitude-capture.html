@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autopilot altitude capture: a recursion and its convergence</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Autopilot altitude capture: a recursion and its convergence</h1><p>Each control step corrects a fraction <span class="v">k</span> (the gain) of the remaining error: <span class="v">aₘ₊₁ = aₘ + k(A − aₘ)</span>, so the error is multiplied by <span class="v">1 − k</span> each time. The altitude converges to the target exactly when <span class="v">0 &lt; k &lt; 2</span>.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[0,20],y:[7000,13000],xstep:5,ystep:1000,ratio:0.5});
+var sk=KAI.slider({label:'gain k',min:0.1,max:2.4,step:0.1,value:0.4,digits:1,onInput:function(){draw();}});
+function pre(v){return KAI.button({label:'k = '+v,onClick:function(){sk.set(v);draw();}});}
+KAI.$('#ctl').append(sk.el,pre(0.4),pre(1.6),pre(2.0),pre(2.2));P.onResize(draw);
+function draw(){var k=sk.get(),c=KAI.clear(P.content),pts=[],first=null,seq=[];
+P.line(c,[0,10000],[20,10000],{stroke:'var(--green)','stroke-dasharray':'6 4','stroke-width':1.8});
+for(var m=0;m<=20;m++){var a=10000-1000*Math.pow(1-k,m);seq.push(a);if(first===null&&Math.abs(10000-a)<10)first=m;if(a>=7000&&a<=13000){pts.push([m,a]);P.dot(c,[m,a],4.6,{fill:'var(--blue)'});}}
+if(pts.length>1)P.polyline(c,pts,{stroke:'var(--blue)','stroke-width':1.4,'stroke-opacity':0.55});
+var q=Math.abs(1-k),beh=Math.abs(k-1)<1e-9?'jumps to the target in one step':k<1?'creeps up to the target from below':k<2-1e-9?'overshoots, then settles (alternating errors shrink)':Math.abs(k-2)<1e-9?'swings between 9000 and 11000 forever (no limit)':'swings that <b>grow</b>: diverges';
+out([['ratio of the error 1 − k',fmt(1-k,2)+'  (|1 − k| = '+fmt(q,2)+')'],['behaviour',beh],['first altitudes',seq.slice(0,4).map(function(v){return fmt(v,0);}).join(', ')],['<b>error below 10 ft from m =</b>',first===null?'never (within 20 steps)':String(first)],['a₂₀',fmt(seq[20],0)+' ft']],'a_m = 10 000 − 1000·(1 − k)ᵐ: a geometric sequence in the error. It converges to 10 000 ft exactly when |1 − k| &lt; 1, that is 0 &lt; k &lt; 2. For k = 0.4 the error is below 10 ft from m = 10 on.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

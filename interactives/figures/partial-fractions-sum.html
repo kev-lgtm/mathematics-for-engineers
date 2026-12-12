@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partial fractions: find A, B (and C) by matching curves</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Partial fractions: find A, B (and C) by matching curves</h1><p>A rational function is the sum of simple fractions. Adjust the coefficients until the sum (blue) lies on top of the target (grey) and the gap curve below is flat at zero.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Start with the distinct-factors case and tune A until the curves agree near x = 1, then B near x = −2.</li>
+    <li>Tick ‘reveal the exact coefficients’ and compare with the cover-up method.</li>
+    <li>In the repeated-factor case notice how the 1/(x−1)² piece dominates close to the pole.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var CASES = {
+  c1: { lab: 'distinct linear factors', R: function (x) { return (5 * x + 1) / ((x - 1) * (x + 2)); },
+        pieces: [function (x) { return 1 / (x - 1); }, function (x) { return 1 / (x + 2); }], ex: [2, 3], names: ['A', 'B'], poles: [1, -2], xr: [-5, 4],
+        tex: '(5x + 1) / ((x − 1)(x + 2)) = A/(x − 1) + B/(x + 2)', cover: 'A = (5·1+1)/(1+2) = 2,  B = (5·(−2)+1)/((−2)−1) = 3',
+        F: '2 ln|x − 1| + 3 ln|x + 2| + C' },
+  c2: { lab: 'repeated linear factor', R: function (x) { return (2 * x + 1) / ((x - 1) * (x - 1)); },
+        pieces: [function (x) { return 1 / (x - 1); }, function (x) { return 1 / ((x - 1) * (x - 1)); }], ex: [2, 3], names: ['A', 'B'], poles: [1], xr: [-3, 5],
+        tex: '(2x + 1) / (x − 1)² = A/(x − 1) + B/(x − 1)²', cover: 'B = 2·1+1 = 3 (cover-up); then A from the x-coefficient: A = 2',
+        F: '2 ln|x − 1| − 3/(x − 1) + C' },
+  c3: { lab: 'irreducible quadratic', R: function (x) { return (x * x + 3 * x + 2) / ((x - 1) * (x * x + 1)); },
+        pieces: [function (x) { return 1 / (x - 1); }, function (x) { return x / (x * x + 1); }, function (x) { return 1 / (x * x + 1); }], ex: [3, -2, 1], names: ['A', 'B', 'C'], poles: [1], xr: [-4, 5],
+        tex: '(x² + 3x + 2) / ((x − 1)(x² + 1)) = A/(x − 1) + (Bx + C)/(x² + 1)', cover: 'A = (1+3+2)/(1+1) = 3, then B and C from comparing coefficients',
+        F: '3 ln|x − 1| − ln(x² + 1) + arctan x + C' }
+};
+var P1 = L.plot(STAGE, { x: [-5, 4], y: [-8, 8], ratio: 0.5, xstep: 1, ystep: 4, xlabel: 'x' });
+var P2 = L.plot(STAGE, { x: [-5, 4], y: [-4, 4], ratio: 0.26, xstep: 1, ystep: 2, xlabel: 'x', ylabel: 'target − sum', mb: 24 });
+var cs = L.choice({ label: 'case', value: 'c1', options: [['c1', 'distinct'], ['c2', 'repeated'], ['c3', 'quadratic']], onChange: function () { reset(); draw(); } });
+var sA = L.slider({ label: 'A', min: -6, max: 6, step: 0.05, value: 1, digits: 2, onInput: function () { draw(); } });
+var sB = L.slider({ label: 'B', min: -6, max: 6, step: 0.05, value: 1, digits: 2, onInput: function () { draw(); } });
+var sC = L.slider({ label: 'C', min: -6, max: 6, step: 0.05, value: 0, digits: 2, onInput: function () { draw(); } });
+var show = L.check({ label: 'show the pieces A·p₁, B·p₂, …', value: true, onChange: function () { draw(); } });
+var peek = L.check({ label: 'reveal the exact coefficients', value: false, onChange: function () { draw(); } });
+addc(cs, sA, sB, sC, show, peek);
+var S = [sA, sB, sC];
+function reset() { var c = CASES[cs.get()]; S.forEach(function (sl, i) { sl.hide(i >= c.pieces.length); sl.set(i === 0 ? 1 : (i === 1 ? 1 : 0)); sl.el.firstChild.innerHTML = c.names[i] || ''; }); }
+function draw() {
+  var c = CASES[cs.get()], co = c.pieces.map(function (_, i) { return S[i].get(); });
+  var sum = function (x) { var t = 0; for (var i = 0; i < c.pieces.length; i++) t += co[i] * c.pieces[i](x); return t; };
+  var cols = ['var(--green)', 'var(--pink)', 'var(--sky)'];
+  P1.range(c.xr, [-8, 8]); P2.range(c.xr, [-4, 4]); P1.clear(); P2.clear();
+  c.poles.forEach(function (p) { P1.line(P1.g, p, -8, p, 8, { stroke: 'var(--muted)', 'stroke-dasharray': '4 4', 'stroke-width': 1 }); P2.line(P2.g, p, -4, p, 4, { stroke: 'var(--muted)', 'stroke-dasharray': '4 4', 'stroke-width': 1 }); });
+  if (show.get()) c.pieces.forEach(function (p, i) { P1.poly(P1.g, P1.fn(function (x) { return co[i] * p(x); }, c.xr[0], c.xr[1], 600), { stroke: cols[i], 'stroke-width': 1.6, 'stroke-dasharray': '6 4', brk: true }); });
+  P1.poly(P1.g, P1.fn(c.R, c.xr[0], c.xr[1], 800), { stroke: 'var(--fg)', 'stroke-width': 4, opacity: 0.35, brk: true });
+  P1.poly(P1.g, P1.fn(sum, c.xr[0], c.xr[1], 800), { stroke: 'var(--blue)', 'stroke-width': 2.4, brk: true });
+  P2.poly(P2.g, P2.fn(function (x) { return c.R(x) - sum(x); }, c.xr[0], c.xr[1], 800), { stroke: 'var(--verm)', 'stroke-width': 2, brk: true });
+  var mx = 0; for (var i = 0; i <= 600; i++) { var x = c.xr[0] + (c.xr[1] - c.xr[0]) * i / 600, bad = c.poles.some(function (p) { return Math.abs(x - p) < 0.08; }); if (!bad) mx = Math.max(mx, Math.abs(c.R(x) - sum(x))); }
+  var okk = mx < 0.02, rows = [['target', 'grey (thick)'], ['sum of the pieces', 'blue'], ['largest gap away from the poles', '<span class="' + (okk ? 'ok' : 'bad') + '">' + fmt(mx, 3) + '</span>']];
+  c.names.forEach(function (nm, i) { rows.push([nm, fmt(co[i], 2) + (peek.get() ? '  (exact ' + c.ex[i] + ')' : '')]); });
+  var note = '<b>' + c.tex + '</b><br>' + (okk ? '<span class="ok">The curves coincide: this is the decomposition.</span> Now it can be integrated term by term:<br>' + c.F : 'Move the sliders until the blue curve covers the grey one and the red gap curve below is flat at 0. Near a pole only the right coefficient makes the sum behave like the target.');
+  if (peek.get()) note += '<br><i>' + c.cover + '</i>';
+  out(rows, note);
+}
+reset(); draw();
+})();
+</script>
+</body>
+</html>

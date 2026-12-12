@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A function and its derivative</title>
+<style>
+  :root{
+    --left:#38bdf8;
+    --right:#fb7185;
+    --tan:#fbbf24;
+    --curve:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#060912;
+    background-image:
+      radial-gradient(900px 620px at 12% -10%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(900px 620px at 105% 112%, rgba(251,113,133,.11), transparent 62%);
+    color:#e2e8f0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    overflow:hidden;
+  }
+  .app{
+    width:min(1240px,100%);
+    height:min(830px, calc(100dvh - 32px));
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 356px;
+    gap:16px;
+  }
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0b1222,#070c16);
+    border:1px solid rgba(148,163,184,.15);
+    box-shadow:0 40px 90px -45px #000, inset 0 0 90px rgba(56,189,248,.05);
+  }
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .legend{
+    position:absolute;bottom:12px;right:16px;display:flex;gap:14px;
+    font-size:11px;color:#8b9bb4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(7,12,22,.62);padding:6px 11px;border-radius:9px;
+    border:1px solid rgba(148,163,184,.1);backdrop-filter:blur(6px);
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d.left{background:var(--left);box-shadow:0 0 9px var(--left)}
+  .d.right{background:var(--right);box-shadow:0 0 9px var(--right)}
+  .d.tan{background:var(--tan);box-shadow:0 0 9px var(--tan)}
+  .fname{
+    position:absolute;top:14px;left:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#cbd5e1;text-shadow:0 2px 10px #000;
+  }
+  .fname em{color:#7dd3fc;font-style:normal}
+  /* ---------- panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:11px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  header h1{font-size:16.5px;margin:0 0 3px;letter-spacing:-.01em;font-weight:650}
+  header p{margin:0;font-size:12px;color:#8b9bb4}
+  .hl{color:#38bdf8;font-family:ui-monospace,monospace}
+  .funcs{display:grid;gap:6px}
+  .func{
+    text-align:left;padding:7px 11px;border-radius:11px;cursor:pointer;
+    background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.13);
+    color:#cbd5e1;font-family:ui-monospace,monospace;font-size:12.5px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+  }
+  .func:hover{background:rgba(148,163,184,.12)}
+  .func.on{
+    background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.5);color:#e0f2fe;
+    box-shadow:0 0 0 1px rgba(56,189,248,.15), 0 10px 26px -14px #38bdf8;
+  }
+  .func small{display:block;color:#7c8ba1;font-size:10.5px;margin-top:2px}
+  .func.on small{color:#7dd3fc}
+  .row{display:flex;gap:8px}
+  .btn{
+    flex:1;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:600;
+    background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(148,163,184,.17)}
+  .btn.primary{
+    background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border-color:transparent;
+  }
+  .btn.primary:hover{filter:brightness(1.1)}
+  .slider-wrap label{
+    display:flex;justify-content:space-between;font-size:10.5px;color:#8b9bb4;
+    font-family:ui-monospace,monospace;margin-bottom:5px;letter-spacing:.04em;
+  }
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:rgba(148,163,184,.2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38bdf8;
+    cursor:pointer;box-shadow:0 0 10px rgba(56,189,248,.9);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border:0;border-radius:50%;background:#38bdf8;cursor:pointer;
+  }
+  .mini-wrap{
+    position:relative;height:150px;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    overflow:hidden;flex:none;
+  }
+  .mini-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .readout{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.65;
+    background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.1);
+    border-radius:11px;padding:8px 11px;color:#a9b8cd;flex:none;
+  }
+  .readout b{color:#e2e8f0;font-weight:600}
+  .readout .l{color:#7dd3fc}
+  .readout .r{color:#fda4af}
+  .readout .t{color:#fcd34d}
+  .readout .note{margin-top:4px;color:#94a3b8;font-style:italic;font-size:10.5px;line-height:1.45}
+  .table-wrap{
+    flex:1;min-height:90px;overflow:auto;border-radius:11px;
+    border:1px solid rgba(148,163,184,.1);background:rgba(148,163,184,.03);
+    scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.25) transparent;
+  }
+  .table-wrap::-webkit-scrollbar{width:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:3px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:10.5px}
+  th{
+    position:sticky;top:0;background:#0d1424;color:#7c8ba1;font-weight:500;
+    text-align:right;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.14);
+    white-space:nowrap;
+  }
+  th:first-child{text-align:left}
+  td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.05);color:#cbd5e1}
+  td:first-child{text-align:left;color:#64748b}
+  td.l{color:#7dd3fc}
+  td.r{color:#fda4af}
+  tr:last-child td{border-bottom:none}
+  @media (max-width:900px){
+    body{overflow:auto;align-items:flex-start}
+    .app{grid-template-columns:1fr;height:auto}
+    .stage{height:56vh;min-height:330px}
+    .table-wrap{max-height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="fname" id="fname"></div>
+    <div class="legend">
+      <span><i class="d tan"></i>tangent to f at P</span>
+      <span><i class="d right"></i>f ′(a) = slope</span>
+    </div>
+  </div>
+  <aside class="panel">
+    <header>
+      <h1>A function and its derivative</h1>
+      <p>Slide <span class="hl">P</span> along f: its slope draws the graph of <span class="hl">f ′</span> &nbsp;·&nbsp; <b>or drag on the graph</b></p>
+    </header>
+    <div class="funcs" id="funcs"></div>
+    <div class="row">
+      <button class="btn primary" id="play">❚❚ Pause</button>
+      <button class="btn" id="reset">↺ Restart</button>
+    </div>
+    <div class="slider-wrap">
+      <label><span>POINT  a</span><span id="aOut">0</span></label>
+      <input id="scrub" type="range" min="0" max="1" step="0.001" value="0">
+    </div>
+    <div class="readout">
+      <div>a = <b id="ro-a">—</b> &nbsp; f(a) = <b id="ro-f">—</b></div>
+      <div>f ′(a) = <b id="ro-d">—</b></div>
+      <div class="note" id="ro-note"></div>
+    </div>
+  </aside>
+</div>
+<script>
+(() => {
+  'use strict';
+  const SWEEP = 11;   // seconds for one sweep
+
+  const FUNCS = [
+    { label:'f(x) = x³ − 3x', sub:'f ′(x) = 3x² − 3  (Fig. 1.2)',
+      f:x=>x*x*x-3*x, df:x=>3*x*x-3, xr:[-2.6,2.6], yr:[-3.4,3.4], dr:[-4,10] },
+    { label:'f(x) = sin x', sub:'f ′(x) = cos x',
+      f:Math.sin, df:Math.cos, xr:[-4.7,4.7], yr:[-1.6,1.6], dr:[-1.6,1.6] },
+    { label:'f(x) = x⁴ − 2x²', sub:'f ′(x) = 4x³ − 4x',
+      f:x=>x**4-2*x*x, df:x=>4*x**3-4*x, xr:[-1.9,1.9], yr:[-1.7,3.2], dr:[-6,6] },
+    { label:'f(x) = |x|', sub:'f ′ jumps from −1 to +1: corner at 0',
+      f:Math.abs, df:x=>x===0?NaN:Math.sign(x), xr:[-3,3], yr:[-0.5,3.3], dr:[-1.8,1.8], sing:0, kind:'corner' },
+    { label:'f(x) = ∛x', sub:'f ′ → +∞ at 0: vertical tangent',
+      f:Math.cbrt, df:x=>x===0?Infinity:1/(3*Math.cbrt(x*x)), xr:[-3,3], yr:[-1.9,1.9], dr:[-0.5,6], sing:0, kind:'vert' }
+  ];
+  FUNCS.forEach(F => {            // zeros of f ′ (bisection on sign changes)
+    F.zeros = [];
+    const n = 2000, [x0,x1] = F.xr;
+    for (let i = 0; i < n; i++){
+      let a = x0 + (x1-x0)*(i+0.37)/n, b = x0 + (x1-x0)*(i+1.37)/n;   // offset so a zero is never exactly on a grid point
+      const fa = F.df(a), fb = F.df(b);
+      if (isFinite(fa) && isFinite(fb) && fa*fb < 0 && Math.abs(fa-fb) < 50){
+        for (let k = 0; k < 40; k++){ const m = (a+b)/2; if (F.df(a)*F.df(m) <= 0) b = m; else a = m; }
+        F.zeros.push((a+b)/2);
+      }
+    }
+  });
+
+  let cfg = FUNCS[0], a = cfg.xr[0] + 0.03*(cfg.xr[1]-cfg.xr[0]), playing = true, W = 0, H = 0, DPR = 1, lastT = performance.now();
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const stage = document.querySelector('.stage');
+  const $ = id => document.getElementById(id);
+  const PAD = { l: 56, r: 26, t: 40, b: 34, gap: 38 };
+  const fmt = v => (v === null || v === undefined || isNaN(v)) ? '—' : !isFinite(v) ? (v > 0 ? '+∞' : '−∞')
+                 : Math.abs(v) < 1e-9 ? '0' : String(parseFloat(v.toPrecision(4)));
+  const plotW = () => Math.max(10, W - PAD.l - PAD.r);
+  const plotH = () => Math.max(40, (H - PAD.t - PAD.b - PAD.gap) / 2);
+  const X  = x => PAD.l + (x - cfg.xr[0]) / (cfg.xr[1] - cfg.xr[0]) * plotW();
+  const invX = px => cfg.xr[0] + (px - PAD.l) / plotW() * (cfg.xr[1] - cfg.xr[0]);
+  const Yf = y => PAD.t + plotH() - (y - cfg.yr[0]) / (cfg.yr[1] - cfg.yr[0]) * plotH();
+  const Yd = y => PAD.t + plotH() + PAD.gap + plotH() - (y - cfg.dr[0]) / (cfg.dr[1] - cfg.dr[0]) * plotH();
+  const topY = () => PAD.t, botY = () => PAD.t + plotH() + PAD.gap;
+
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width); H = Math.max(360, r.height);
+    canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  const clipBox = y0 => { ctx.beginPath(); ctx.rect(PAD.l, y0, plotW(), plotH()); ctx.clip(); };
+
+  function frame(y0, Y, yr, label){
+    ctx.save();
+    ctx.fillStyle = 'rgba(148,163,184,0.04)'; ctx.fillRect(PAD.l, y0, plotW(), plotH());
+    ctx.strokeStyle = 'rgba(148,163,184,0.42)'; ctx.lineWidth = 1.2; ctx.beginPath();
+    if (yr[0] <= 0 && yr[1] >= 0){ ctx.moveTo(PAD.l, Y(0)); ctx.lineTo(PAD.l+plotW(), Y(0)); }
+    if (cfg.xr[0] <= 0 && cfg.xr[1] >= 0){ ctx.moveTo(X(0), y0); ctx.lineTo(X(0), y0+plotH()); }
+    ctx.stroke();
+    ctx.font = 'italic 13px ui-serif, Georgia, serif'; ctx.fillStyle = 'rgba(148,163,184,0.8)';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(label, PAD.l + 8, y0 + 5);
+    ctx.restore();
+  }
+
+  function curve(F, Y, y0, from, to, color, width, alpha, glow){
+    ctx.save(); clipBox(y0);
+    ctx.beginPath();
+    let on = false, prev = null;
+    const n = Math.max(400, plotW());
+    for (let i = 0; i <= n; i++){
+      const x = from + (to - from) * i / n, y = F(x);
+      if (!isFinite(y)){ on = false; continue; }
+      const px = X(x), py = Y(y);
+      if (!on || (prev !== null && Math.abs(py - prev) > plotH()*3)){ ctx.moveTo(px, py); on = true; } else ctx.lineTo(px, py);
+      prev = py;
+    }
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+    if (glow){ ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function dot(px, py, color, r, open){
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = open ? 0 : 18;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 7);
+    ctx.fillStyle = open ? '#0a1020' : color; ctx.fill();
+    if (open){ ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  const isSing = () => cfg.sing !== undefined && Math.abs(a - cfg.sing) < 1e-9;
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const [x0,x1] = cfg.xr;
+    frame(topY(), Yf, cfg.yr, 'y = f(x)');
+    frame(botY(), Yd, cfg.dr, 'y = f ′(x)');
+
+    /* top: curve, critical points, tangent */
+    curve(cfg.f, Yf, topY(), x0, x1, '#93c5fd', 2.4, 0.95, 10);
+    const fa = cfg.f(a), da = cfg.df(a);
+    ctx.save(); clipBox(topY());
+    if (isSing() && cfg.kind === 'vert'){
+      ctx.setLineDash([7,6]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(X(a), topY()); ctx.lineTo(X(a), topY()+plotH()); ctx.stroke();
+    } else if (isFinite(da)){
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2; ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(X(x0), Yf(fa + da*(x0-a))); ctx.lineTo(X(x1), Yf(fa + da*(x1-a))); ctx.stroke();
+    }
+    ctx.restore();
+    for (const z of cfg.zeros){
+      const hit = z <= a;
+      dot(X(z), Yf(cfg.f(z)), '#fbbf24', 5.5, !hit);
+      dot(X(z), Yd(0), '#fbbf24', 5.5, !hit);
+    }
+
+    /* bottom: faint full f ′, bright trace up to a */
+    curve(cfg.df, Yd, botY(), x0, x1, '#fb7185', 1.4, 0.22, 0);
+    curve(cfg.df, Yd, botY(), x0, Math.min(a, x1), '#fb7185', 2.6, 0.95, 12);
+
+    /* guide, points */
+    ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle = 'rgba(251,191,36,0.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(a), Yf(fa)); ctx.lineTo(X(a), botY()+plotH()); ctx.stroke(); ctx.restore();
+    dot(X(a), Yf(fa), '#fbbf24', 7.5, false);
+    if (isSing() && cfg.kind === 'corner'){ dot(X(a), Yd(-1), '#fb7185', 6, true); dot(X(a), Yd(1), '#fb7185', 6, true); }
+    else if (isFinite(da)) dot(X(a), Yd(da), '#fb7185', 7, false);
+    else if (da === Infinity){ ctx.save(); ctx.fillStyle = '#fb7185'; ctx.font = '12px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText('↑ f ′ → +∞', X(a) + 10, botY() + 18); ctx.restore(); }
+
+    /* x tick labels + a */
+    ctx.save(); ctx.font = '10.5px ui-monospace, monospace'; ctx.fillStyle = 'rgba(148,163,184,0.6)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const st = Math.max(1, Math.round((x1 - x0) / 8));
+    for (let t = Math.ceil(x0/st)*st; t <= x1; t += st) if (Math.abs(t) > 1e-9) ctx.fillText(String(t), X(t), botY() + plotH() + 6);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('a', X(a), botY() + plotH() + 18); ctx.restore();
+
+    /* sign label next to the f ′ point */
+    const s = !isFinite(da) ? '' : Math.abs(da) < 0.03 ? 'f ′ = 0: horizontal tangent' : da > 0 ? 'f ′ > 0: f is rising' : 'f ′ < 0: f is falling';
+    ctx.save(); ctx.font = '600 11.5px ui-monospace, monospace'; ctx.fillStyle = Math.abs(da) < 0.03 ? '#fbbf24' : da > 0 ? '#86efac' : '#fda4af';
+    ctx.textAlign = X(a) > W*0.62 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(s, X(a) + (X(a) > W*0.62 ? -12 : 12), topY() + plotH() - 8); ctx.restore();
+  }
+
+  function readout(){
+    const da = cfg.df(a);
+    $('ro-a').textContent = fmt(a); $('ro-f').textContent = fmt(cfg.f(a));
+    $('ro-d').textContent = isSing() && cfg.kind === 'corner' ? 'does not exist' : fmt(da);
+    $('aOut').textContent = fmt(a);
+    let n;
+    if (isSing() && cfg.kind === 'corner') n = 'Corner: f ′ is −1 just left of 0 and +1 just right of 0. The graph of f ′ jumps, so f ′(0) does not exist.';
+    else if (isSing()) n = 'Vertical tangent: the slope grows without bound as x → 0, so f ′ → +∞ (and f ′(0) is not a finite number).';
+    else if (Math.abs(da) < 0.03) n = 'Horizontal tangent: f ′ crosses zero here — a local maximum or minimum candidate.';
+    else n = da > 0 ? 'The tangent leans up, so f ′ > 0 and the graph of f is rising.' : 'The tangent leans down, so f ′ < 0 and the graph of f is falling.';
+    $('ro-note').textContent = n;
+  }
+
+  /* ---------- UI ---------- */
+  const scrub = $('scrub'), play = $('play');
+  const aFromSlider = () => cfg.xr[0] + parseFloat(scrub.value) * (cfg.xr[1] - cfg.xr[0]);
+  function setA(x){
+    const span = cfg.xr[1] - cfg.xr[0];
+    x = Math.max(cfg.xr[0] + 0.01*span, Math.min(cfg.xr[1] - 0.01*span, x));
+    if (cfg.sing !== undefined && Math.abs(X(x) - X(cfg.sing)) < 8) x = cfg.sing;
+    a = x; scrub.value = (a - cfg.xr[0]) / span;
+  }
+  const label = () => { play.textContent = playing ? '❚❚ Pause' : '▶ Sweep'; $('fname').innerHTML = cfg.label + ' &nbsp;<em>' + cfg.sub + '</em>'; };
+  FUNCS.forEach((F, i) => {
+    const b = document.createElement('button');
+    b.className = 'func' + (i === 0 ? ' on' : '');
+    b.innerHTML = F.label + '<small>' + F.sub + '</small>';
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.func').forEach(e => e.classList.remove('on')); b.classList.add('on');
+      cfg = F; setA(cfg.xr[0]); playing = true; label();
+    });
+    $('funcs').appendChild(b);
+  });
+  play.addEventListener('click', () => { if (!playing && a > cfg.xr[1] - 0.05*(cfg.xr[1]-cfg.xr[0])) setA(cfg.xr[0]); playing = !playing; label(); });
+  $('reset').addEventListener('click', () => { setA(cfg.xr[0]); playing = true; label(); });
+  scrub.addEventListener('input', () => { playing = false; setA(aFromSlider()); label(); });
+  let drag = false;
+  const move = ev => { const r = canvas.getBoundingClientRect(); playing = false; setA(invX(ev.clientX - r.left)); label(); };
+  canvas.style.cursor = 'ew-resize'; canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', ev => { drag = true; canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId); move(ev); });
+  canvas.addEventListener('pointermove', ev => { if (drag) move(ev); });
+  canvas.addEventListener('pointerup', () => { drag = false; });
+
+  function tick(now){
+    const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+    if (playing){
+      const span = cfg.xr[1] - cfg.xr[0];
+      let x = a + dt * span / SWEEP;
+      if (x >= cfg.xr[1] - 0.01*span){ x = cfg.xr[1] - 0.01*span; playing = false; label(); }
+      a = x; scrub.value = (a - cfg.xr[0]) / span;
+      if (cfg.sing !== undefined && Math.abs(X(a) - X(cfg.sing)) < 3) a = cfg.sing;   // pause-free: just lands exactly on the special point
+    }
+    draw(); readout();
+    requestAnimationFrame(tick);
+  }
+  resize(); setA(cfg.xr[0]); label();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

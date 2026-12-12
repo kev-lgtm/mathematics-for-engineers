@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rational functions: degrees and the horizontal asymptote</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Rational functions: degrees and the horizontal asymptote</h1><p>Compare the degrees of the numerator and denominator of <span class="v">f(x) = (a·xᵖ + 1)/(b·x<sup>q</sup> + 1)</span>. Smaller degree on top: the limit is 0; equal degrees: the limit is the ratio of the leading coefficients; larger degree on top: the function blows up.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[-10,10],y:[-6,6],xstep:5,ystep:2,ratio:0.6});
+function S_(l,mn,mx,v,st,dg){return KAI.slider({label:l,min:mn,max:mx,step:st,value:v,digits:dg,onInput:function(){draw();}});}
+var sp=S_('degree of the numerator p',0,4,2,1,0),sq=S_('degree of the denominator q',0,4,2,1,0),sa=S_('coefficient a',-3,3,2,0.5,1),sb=S_('coefficient b',-3,3,1,0.5,1);
+KAI.$('#ctl').append(sp.el,sq.el,sa.el,sb.el);P.onResize(draw);
+function lead(a,p){return p===0?[0,a+1]:a===0?[0,1]:[p,a];}
+function draw(){var p=sp.get(),q=sq.get(),a=sa.get(),b=sb.get(),N=function(x){return a*Math.pow(x,p)+1;},D=function(x){return b*Math.pow(x,q)+1;},c=KAI.clear(P.content),runs=[],cu=[];
+for(var i=-1000;i<=1000;i++){var x=i/100,d=D(x),y=N(x)/d;if(isFinite(y)&&Math.abs(d)>1e-6&&Math.abs(y)<=7)cu.push([x,y]);else{if(cu.length>1)runs.push(cu);cu=[];}}if(cu.length>1)runs.push(cu);
+var ln=lead(a,p),ld=lead(b,q),L=null,note;
+if(Math.abs(ld[1])<1e-12||Math.abs(ln[1])<1e-12){out([],'A leading coefficient is 0 here: change a or b (a degree-0 term uses a + 1 or b + 1).');return;}
+if(ln[0]<ld[0]){L=0;note='Degree of numerator &lt; degree of denominator: the denominator wins and f(x) → 0.';}else if(ln[0]===ld[0]){L=ln[1]/ld[1];note='Equal degrees: divide top and bottom by x^'+ln[0]+' and the limit is the ratio of the leading coefficients, '+fmt(ln[1],1)+' / '+fmt(ld[1],1)+'.';}else note='Degree of numerator &gt; degree of denominator: |f(x)| grows without bound, so there is no horizontal asymptote.';
+if(L!==null)P.line(c,[-10,L],[10,L],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.8});
+runs.forEach(function(r){P.polyline(c,r,{stroke:'var(--blue)','stroke-width':2.8});});
+out([['f(x)',fmt(a,1)+'·x^'+p+' + 1  over  '+fmt(b,1)+'·x^'+q+' + 1'],['<b>limit as x → ∞</b>',L===null?'±∞ (no finite limit)':fmt(L,3)],['f(10), f(100), f(1000)',[10,100,1000].map(function(x){return fmt(N(x)/D(x),3);}).join(', ')]],note);}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

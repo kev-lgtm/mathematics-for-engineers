@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The landing flare: a geometric sequence</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The landing flare: a geometric sequence</h1><p>In the last seconds before touchdown the height measured once per second is <span class="v">hₖ = h₀·rᵏ</span> with <span class="v">r = e<sup>−1/τ</sup></span>. The aircraft approaches the runway ever more gently: the heights tend to 0, and so does the sink rate.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P=KAI.graph(svg,{x:[0,20],y:[0,45],xstep:5,ystep:10,ratio:0.5});
+var st=KAI.slider({label:'time constant τ',min:2,max:8,step:0.5,value:4,digits:1,unit:' s',onInput:function(){draw();}}),sh=KAI.slider({label:'start height h₀',min:20,max:60,step:5,value:40,digits:0,unit:' ft',onInput:function(){draw();}});
+KAI.$('#ctl').append(st.el,sh.el);P.onResize(draw);
+function draw(){var tau=st.get(),h0=sh.get(),r=Math.exp(-1/tau),c=KAI.clear(P.content),cu=[];
+P.line(c,[0,2],[20,2],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.6});
+for(var i=0;i<=200;i++){var t=i/10;cu.push([t,h0*Math.exp(-t/tau)]);}P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':1.6,'stroke-opacity':0.5});
+var first=null;for(var k=0;k<=20;k++){var h=h0*Math.pow(r,k);if(first===null&&h<2)first=k;P.dot(c,[k,h],4.8,{fill:'var(--blue)'});if(k<20)P.dot(c,[k+0.5,h-h0*Math.pow(r,k+1)],3.8,{fill:'var(--bg)',stroke:'var(--orange)','stroke-width':1.8});}
+var hk=function(k){return h0*Math.pow(r,k);};
+out([['ratio r = e<sup>−1/τ</sup>',fmt(r,4)],['h₄, h₁₂',fmt(hk(4),1)+' ft, '+fmt(hk(12),2)+' ft'],['<b>first k with hₖ &lt; 2 ft</b>',first===null?'later than 20 s':String(first)],['<span style="color:var(--orange)">sink rate hₖ − hₖ₊₁</span>',fmt(hk(0)-hk(1),1)+' ft/s at the start, '+fmt(hk(11)-hk(12),2)+' ft/s at k = 11'],['limit of hₖ','0 (since 0 &lt; r &lt; 1)']],'Filled dots: the heights. Hollow dots: the drop in each second (the sink rate); it shrinks by the same factor r, so the touchdown is soft. With τ = 4 s and h₀ = 40 ft the height 2 ft is reached from k = 12 on, as in the book.');}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

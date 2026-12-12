@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infinitesimals: functions that are equivalent near 0</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Infinitesimals: functions that are equivalent near 0</h1><p>Near 0 each function below is almost indistinguishable from a simple power: <span class="v">sin x ∼ x</span>, <span class="v">ln(1 + x) ∼ x</span>, <span class="v">eˣ − 1 ∼ x</span>, <span class="v">1 − cos x ∼ x²/2</span>. Zoom in and the two curves merge: their ratio tends to 1.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='sin';
+var E={sin:['sin x','x',function(x){return Math.sin(x);},function(x){return x;},0],tan:['tan x','x',function(x){return Math.tan(x);},function(x){return x;},0],ln:['ln(1 + x)','x',function(x){return Math.log(1+x);},function(x){return x;},0],ex:['eˣ − 1','x',function(x){return Math.exp(x)-1;},function(x){return x;},0],cos:['1 − cos x','x²/2',function(x){return 1-Math.cos(x);},function(x){return x*x/2;},1]};
+var sg=KAI.seg({legend:'Function f',value:'sin',options:Object.keys(E).map(function(k){return {value:k,label:E[k][0]};}),onChange:function(k){cur=k;build();}});
+var sw=KAI.slider({label:'zoom: view half-width',min:0.3,max:0.9,step:0.1,value:0.9,digits:1,onInput:function(){build();}}),st=KAI.slider({label:'x',min:-0.9,max:0.9,step:0.01,value:0.3,digits:2,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sw.el,st.el);
+function build(){KAI.clear(svg);var w=sw.get(),E_=E[cur],g=Math.max(Math.abs(E_[3](w)),Math.abs(E_[3](-w))),yr=E_[4]?[-0.1*g,1.25*g]:[-1.25*g,1.25*g];P=KAI.graph(svg,{x:[-w,w],y:yr,xstep:w/2,ystep:g/2,ratio:0.55});P.onResize(draw);draw();}
+function draw(){var E_=E[cur],f=E_[2],g=E_[3],w=sw.get(),c=KAI.clear(P.content),a=[],b=[];
+for(var i=-300;i<=300;i++){var x=w*i/300;a.push([x,f(x)]);b.push([x,g(x)]);}P.polyline(c,b,{stroke:'var(--verm)','stroke-width':2.2,'stroke-dasharray':'6 4'});P.polyline(c,a,{stroke:'var(--blue)','stroke-width':2.8});
+var t=KAI.clamp(st.get(),-w,w);if(Math.abs(t)<1e-6)t=1e-6;P.line(c,[t,f(t)],[t,g(t)],{stroke:'var(--axis)','stroke-dasharray':'3 3'});P.dot(c,[t,f(t)],6,{fill:'var(--blue)',stroke:'var(--bg)','stroke-width':1.5});P.dot(c,[t,g(t)],5,{fill:'var(--verm)'});
+out([['<span class="blue">f(x) = '+E_[0]+'</span>',fmt(f(t),6)],['<span class="verm">g(x) = '+E_[1]+'</span>',fmt(g(t),6)],['<b>f(x)/g(x)</b> at x = '+fmt(t,2),fmt(f(t)/g(t),5)],['limit of f/g as x → 0','1']],'f ∼ g means f/g → 1. This lets you replace a complicated factor by a simple one inside a limit, for example (1 − cos x)/(x sin x) ∼ (x²/2)/(x·x) = 1/2. Shrink the zoom and the ratio gets closer to 1.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

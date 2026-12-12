@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projectile: the angle of maximum range</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Projectile: the angle of maximum range</h1><p>The range R(α) = v₀² sin 2α / g has a single maximum at 45°. Complementary angles give the same range.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Sweep α and read R′ ∝ cos 2α.</li>
+    <li>Check that α and 90° − α land at the same point.</li>
+    <li>Change v₀: the shape stays, the scale changes with v₀².</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var G = 9.81;
+var PT = L.plot(STAGE, { x: [0, 100], y: [0, 55], ratio: 0.5, xstep: 10, ystep: 10, xlabel: 'x (m)', ylabel: 'y (m)' });
+var PR = L.plot(STAGE, { x: [0, 90], y: [0, 100], ratio: 0.34, xstep: 15, ystep: 25, xlabel: 'launch angle α (°)', ylabel: 'range R (m)', mb: 26, ml: 44 });
+var sv = L.slider({ label: 'launch speed v₀ (m/s)', min: 10, max: 50, step: 1, value: 30, digits: 0, onInput: function () { draw(); } });
+var sa = L.slider({ label: 'angle α (°)', min: 5, max: 85, step: 0.5, value: 30, digits: 1, onInput: function () { draw(); } });
+var cm = L.check({ label: 'show the complementary angle 90° − α', value: true, onChange: function () { draw(); } });
+addc(sv, sa, cm); PR.drag(function (x) { sa.set(Math.max(5, Math.min(85, x))); draw(); });
+function traj(v, al) { var r = al * Math.PI / 180, T = 2 * v * Math.sin(r) / G, pts = []; for (var i = 0; i <= 120; i++) { var t = T * i / 120; pts.push([v * Math.cos(r) * t, v * Math.sin(r) * t - G * t * t / 2]); } return pts; }
+function draw() {
+  var v = sv.get(), a = sa.get(), Rm = v * v / G, R = function (al) { return v * v * Math.sin(2 * al * Math.PI / 180) / G; };
+  PT.range([0, Rm * 1.06], [0, Rm * 0.56]); PT.clear(); PR.range([0, 90], [0, Rm * 1.1]); PR.clear();
+  PT.poly(PT.g, traj(v, 45), { stroke: 'var(--muted)', 'stroke-width': 1.4, 'stroke-dasharray': '3 4' });
+  if (cm.get() && Math.abs(a - 45) > 0.4) PT.poly(PT.g, traj(v, 90 - a), { stroke: 'var(--green)', 'stroke-width': 2.2, 'stroke-dasharray': '7 4' });
+  PT.poly(PT.g, traj(v, a), { stroke: 'var(--blue)', 'stroke-width': 3 }); PT.dot(PT.top, R(a), 0, 5.5);
+  if (cm.get() && Math.abs(a - 45) > 0.4) PT.dot(PT.top, R(90 - a), 0, 4.5, { fill: 'var(--green)' });
+  PR.poly(PR.g, PR.fn(R, 0, 90, 300), { stroke: 'var(--blue)', 'stroke-width': 2.8 }); PR.line(PR.g, 45, 0, 45, Rm, { stroke: 'var(--verm)', 'stroke-dasharray': '5 4' }); PR.dot(PR.top, 45, Rm, 5, { fill: 'var(--verm)' }); PR.dot(PR.top, a, R(a), 6);
+  var r = a * Math.PI / 180;
+  out([['range R(α) = v₀² sin 2α / g', fmt(R(a), 2) + ' m'], ['maximum range v₀²/g (at 45°)', fmt(Rm, 2) + ' m'], ['R / R_max', fmt(R(a) / Rm * 100, 1) + ' %'], ['R′(α) ∝ cos 2α', fmt(Math.cos(2 * r), 3)], ['flight time', fmt(2 * v * Math.sin(r) / G, 2) + ' s'], ['maximum height', fmt(Math.pow(v * Math.sin(r), 2) / (2 * G), 2) + ' m']],
+      'R(α) is largest where R′(α) = 0: cos 2α = 0, α = 45°. Angles that add up to 90° give the same range (blue and green paths land at the same point), a consequence of sin 2α = sin(180° − 2α). Air drag moves the best angle below 45°.');
+}
+draw();
+})();
+</script>
+</body>
+</html>

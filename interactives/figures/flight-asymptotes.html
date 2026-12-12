@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three limits from flight: two vertical asymptotes and a horizontal one</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Three limits from flight: two vertical asymptotes and a horizontal one</h1><p>Each curve runs into an asymptote. The compressibility factor and the load factor in a bank blow up (vertical asymptotes), while a falling object's speed levels off at its terminal speed (a horizontal asymptote). Slide along the curve and watch the gap to the asymptote.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='pg';
+var vt=null;
+var M={pg:{n:'Compressibility factor 1/√(1 − M²)',f:function(x){return 1/Math.sqrt(1-x*x);},xr:[0,1],yr:[0,8],xs:0.2,ys:2,map:function(p){return 0.995*p/100;},xl:'M',asy:'vertical line M = 1'},bank:{n:'Load factor n = 1/cos φ in a level turn',f:function(x){return 1/Math.cos(KAI.rad(x));},xr:[0,90],yr:[0,10],xs:15,ys:2,map:function(p){return 89.6*p/100;},xl:'φ (°)',asy:'vertical line φ = 90°'},term:{n:'Speed v(t) = vₜ·tanh(g t / vₜ)',f:function(x){return vt.get()*Math.tanh(9.81*x/vt.get());},xr:[0,60],yr:[0,80],xs:10,ys:20,map:function(p){return 60*p/100;},xl:'t (s)',asy:'horizontal line v = vₜ'}};
+var sg=KAI.seg({legend:'Curve',value:'pg',options:[{value:'pg',label:'Compressibility'},{value:'bank',label:'Steep bank'},{value:'term',label:'Terminal speed'}],onChange:function(k){cur=k;vt.el.style.display=k==='term'?'':'none';build();}});
+var sp=KAI.slider({label:'position along the curve',min:1,max:100,step:1,value:70,digits:0,unit:' %',onInput:function(){draw();}});vt=KAI.slider({label:'terminal speed vₜ',min:30,max:70,step:5,value:55,digits:0,unit:' m/s',onInput:function(){draw();}});vt.el.style.display='none';
+KAI.$('#ctl').append(sg.el,sp.el,vt.el);
+function build(){KAI.clear(svg);var D=M[cur];P=KAI.graph(svg,{x:D.xr,y:D.yr,xstep:D.xs,ystep:D.ys,ratio:0.6});P.onResize(draw);draw();}
+function draw(){var D=M[cur],c=KAI.clear(P.content),cu=[];
+for(var i=0;i<=600;i++){var x=D.xr[0]+(D.xr[1]-D.xr[0])*i/600*(cur==='term'?1:0.9995),y=D.f(x);if(y<=D.yr[1]*1.05)cu.push([x,y]);}P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+if(cur==='term')P.line(c,[0,vt.get()],[60,vt.get()],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.8});else P.line(c,[D.xr[1],0],[D.xr[1],D.yr[1]],{stroke:'var(--verm)','stroke-dasharray':'6 4','stroke-width':1.8});
+var x=D.map(sp.get()),y=D.f(x);if(y<=D.yr[1]*1.05)P.dot(c,[x,y],7,{fill:'var(--orange)',stroke:'var(--bg)','stroke-width':2});
+var rows=[['<b>'+D.n+'</b>',''],[D.xl,fmt(x,cur==='pg'?3:1)],['value',fmt(y,2)+(cur==='pg'?'  (× the low-speed value)':cur==='bank'?'  (× weight)':' m/s')],['asymptote',D.asy+(cur==='term'?' = '+fmt(vt.get(),0)+' m/s':'')]],note;
+if(cur==='pg')note='As M → 1⁻ the factor grows without bound: lim = +∞. Subsonic formulas break down near Mach 1, which is why aircraft are designed to pass through it quickly or stay well below it.';
+else if(cur==='bank')note='As the bank angle φ → 90° the load factor 1/cos φ → +∞: a level turn at 60° already needs 2 g, at 80° almost 6 g. No wing can hold a 90° level turn.';
+else note='As t → ∞ the speed tends to vₜ from below: the limit is a finite number, the horizontal asymptote. Gravity and air drag balance, and the speed stops changing.';
+out(rows,note);}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>

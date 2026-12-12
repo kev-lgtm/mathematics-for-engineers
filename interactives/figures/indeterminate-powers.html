@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indeterminate powers: 1^∞ and 0⁰</title>
+<link rel="stylesheet" href="assets/mfe-lite.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Indeterminate powers: 1^∞ and 0⁰</h1><p>A power such as (1 + 1/x)^x or x^x cannot be decided from base and exponent alone. Taking the logarithm turns it into a quotient and L'Hôpital's rule applies.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+  <details class="try"><summary>Try this</summary><ul>
+    <li>Slide x for (1 + 1/x)^x: the values climb slowly towards e ≈ 2.718.</li>
+    <li>For x^x as x → 0⁺ the limit is 1, not 0.</li>
+    <li>Watch ln f approach its own limit in the readout, then compare e^(limit of ln f) with f.</li>
+  </ul></details>
+</main>
+<script src="assets/mfe-lite.js"></script>
+<script>
+(function () {
+var h=L.h,s=L.s,fmt=L.fmt,out=L.out,$=L.$,STAGE=$('#stage'),CTL=$('#ctl');
+function addc(){for(var i=0;i<arguments.length;i++)CTL.appendChild(arguments[i].el);}
+var PW = {
+  a: { lab: '(1 + 1/x)^x as x → ∞', f: function (x) { return Math.pow(1 + 1 / x, x); }, lf: function (x) { return Math.log(1 + 1 / x) * x; }, q: 'ln(1 + 1/x) / (1/x)', xr: [0.01, 60], yr: [0.8, 3], L: Math.E, LL: 1, form: '1^∞', xs: 10, x0: 5 },
+  b: { lab: 'x^x as x → 0⁺', f: function (x) { return Math.pow(x, x); }, lf: function (x) { return x * Math.log(x); }, q: 'ln x / (1/x)', xr: [0.001, 1.5], yr: [0.5, 1.9], L: 1, LL: 0, form: '0⁰', xs: 0.5, x0: 0.3 },
+  c: { lab: '(cos x)^(1/x²) as x → 0', f: function (x) { return Math.pow(Math.cos(x), 1 / (x * x)); }, lf: function (x) { return Math.log(Math.cos(x)) / (x * x); }, q: 'ln(cos x) / x²', xr: [0.001, 1.5], yr: [0, 0.8], L: Math.exp(-0.5), LL: -0.5, form: '1^∞', xs: 0.5, x0: 0.8 }
+};
+var P = L.plot(STAGE, { x: [0, 60], y: [0.8, 3], ratio: 0.55, xstep: 10, ystep: 0.5, xlabel: 'x' });
+var pw = L.choice({ label: 'limit', value: 'a', options: [['a', '(1+1/x)^x'], ['b', 'x^x'], ['c', '(cos x)^(1/x²)']], onChange: function () { var C = PW[pw.get()]; sx.range(C.xr[0] * (C.xr[1] > 10 ? 100 : 1), C.xr[1]); sx.set(C.x0); draw(); } });
+var sx = L.slider({ label: 'x', min: 0.5, max: 59, step: 0.01, value: 5, digits: 3, onInput: function () { draw(); } });
+addc(pw, sx);
+function draw() {
+  var C = PW[pw.get()], x = sx.get(); P.range(C.xr, C.yr); P.clear();
+  var xs = C.xr[1] > 10 ? [0.3, 60] : [C.xr[0], C.xr[1]];
+  P.line(P.g, C.xr[0], C.L, C.xr[1], C.L, { stroke: 'var(--green)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' });
+  P.poly(P.g, P.fn(C.f, xs[0], xs[1], 500), { stroke: 'var(--blue)', 'stroke-width': 2.8 });
+  P.dot(P.top, x, C.f(x), 6);
+  out([['expression', C.lab], ['type', C.form], ['x', fmt(x, 4)], ['value f(x)', fmt(C.f(x), 6)], ['ln f(x) = ' + C.q, fmt(C.lf(x), 6)], ['limit of ln f', fmt(C.LL, 4)], ['limit of f', fmt(C.L, 6)]],
+      'The power form is not decided by looking at base and exponent separately. Take the logarithm: ln f turns it into a quotient (' + C.q + ') to which L\'Hôpital\'s rule applies; the limit of f is e raised to that limit.');
+}
+sx.range(0.5, 59); draw();
+})();
+</script>
+</body>
+</html>

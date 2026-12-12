@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Intermediate Value Theorem and the bisection method</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The Intermediate Value Theorem and the bisection method</h1><p>A continuous function on <span class="v">[a, b]</span> takes every value between <span class="v">f(a)</span> and <span class="v">f(b)</span>. Choose a level <span class="v">c</span>, then step the bisection: halve the interval, keep the half where the sign of <span class="v">f − c</span> changes.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script src="assets/kai2d.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+var P,cur='x2';
+var FN={x2:['x² − 2',function(x){return x*x-2;},1,2,[-2,3],'√2'],cub:['x³ − x − 1',function(x){return x*x*x-x-1;},1,2,[-2,6],'the real root of x³ = x + 1'],cos:['cos x − x',function(x){return Math.cos(x)-x;},0,1,[-1.2,1.2],'the solution of cos x = x']};
+var sg=KAI.seg({legend:'Function f on [a, b]',value:'x2',options:Object.keys(FN).map(function(k){return {value:k,label:FN[k][0]};}),onChange:function(k){cur=k;build();}});
+var sc_=KAI.slider({label:'level c',min:-2,max:3,step:0.1,value:0,digits:1,onInput:function(){draw();}}),sn=KAI.slider({label:'bisection steps',min:0,max:14,step:1,value:3,digits:0,onInput:function(){draw();}});
+KAI.$('#ctl').append(sg.el,sc_.el,sn.el);
+function build(){KAI.clear(svg);var F=FN[cur];P=KAI.graph(svg,{x:[F[2]-0.25,F[3]+0.25],y:F[4],xstep:0.25,ystep:cur==='cub'?1:0.5,ratio:0.6});P.onResize(draw);draw();}
+function draw(){var F=FN[cur],f=F[1],a=F[2],b=F[3],cv=sc_.get(),n=sn.get(),c=KAI.clear(P.content),cu=[];
+for(var x=a-0.25;x<=b+0.25+1e-9;x+=0.01)cu.push([x,f(x)]);P.polyline(c,cu,{stroke:'var(--blue)','stroke-width':2.8});
+P.line(c,[a-0.25,cv],[b+0.25,cv],{stroke:'var(--orange)','stroke-dasharray':'6 4','stroke-width':1.8});
+var fa=f(a),fb=f(b),ok=cv>=Math.min(fa,fb)&&cv<=Math.max(fa,fb);P.dot(c,[a,fa],6,{fill:'var(--blue)'});P.dot(c,[b,fb],6,{fill:'var(--verm)'});P.text(c,[a,fa+0.3],'a',{});P.text(c,[b,fb+0.3],'b',{});
+if(!ok){out([['f(a), f(b)',fmt(fa,3)+', '+fmt(fb,3)],['level c',fmt(cv,1)]],'c is not between f(a) and f(b): the theorem promises nothing here (the level may or may not be reached). Move c between the two values.');return;}
+var lo=a,hi=b,s=Math.sign(fa-cv);for(var i=0;i<n;i++){var m=(lo+hi)/2;if(Math.sign(f(m)-cv)===s)lo=m;else hi=m;}
+P.line(c,[lo,cv],[hi,cv],{stroke:'var(--green)','stroke-width':6,'stroke-opacity':0.8});P.line(c,[lo,cv],[lo,f(lo)],{stroke:'var(--green)','stroke-dasharray':'3 3'});P.line(c,[hi,cv],[hi,f(hi)],{stroke:'var(--green)','stroke-dasharray':'3 3'});
+var mid=(lo+hi)/2;P.dot(c,[mid,f(mid)],5,{fill:'var(--green)',stroke:'var(--bg)','stroke-width':1.5});
+out([['interval after '+n+' steps','['+fmt(lo,6)+', '+fmt(hi,6)+']'],['width (b − a)/2ⁿ',fmt(hi-lo,6)],['midpoint ≈ solution of f(x) = '+fmt(cv,1),fmt(mid,6)],['f(midpoint) − c',fmt(f(mid)-cv,6)]],cur==='x2'&&Math.abs(cv)<1e-9?'With c = 0 this finds √2 = 1.414213…: each step gives one more binary digit. The IVT guarantees a solution exists; bisection finds it.':'Each step halves the interval and keeps the half where f − c changes sign, so the solution stays trapped inside. The error after n steps is at most (b − a)/2ⁿ.');}
+build();
+
+KAI.autoHeight();
+})();
+</script>
+</body>
+</html>
