@@ -342,7 +342,7 @@ a.row:hover .tag,.row .tag:hover{background:var(--grad);border-color:transparent
   top:0;bottom:0;
 }
 .row.feature:hover::before{opacity:1;transform:none}
-.row.feature .t{font-family:var(--display);font-size:1.55rem;font-weight:600;letter-spacing:.01em;line-height:1.15}
+.row.feature .t{font-family:var(--display);font-size:1.22rem;font-weight:600;letter-spacing:.01em;line-height:1.2;text-wrap:balance}
 .acts{grid-column:2;grid-row:1 / span 2;align-self:center;display:flex;gap:8px;flex-wrap:wrap}
 
 footer{
@@ -441,7 +441,7 @@ footer span, footer a{overflow-wrap:anywhere}
   .row .tag{padding:5px 8px;font-size:.65rem;min-height:26px}
   .acts{gap:6px}
   .row.feature{padding:16px 12px 16px 16px;margin-left:-8px;margin-right:-8px}
-  .row.feature .t{font-size:1.3rem}
+  .row.feature .t{font-size:1.18rem}
 
   footer{padding:28px 16px 40px;font-size:.85rem}
 }
@@ -495,6 +495,12 @@ footer span, footer a{overflow-wrap:anywhere}
   .plot::before{animation:none}
 }
 
+
+
+/* lecture-notes groups */
+.grp{margin:34px 0 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
+.grp span{color:var(--muted);letter-spacing:.05em;text-transform:none;font-size:.78rem}
+.grp::after{content:"";flex:1 1 40px;height:1px;background:var(--line);align-self:center;min-width:40px}
 
 /* additions: unavailable items, skip link */
 .row .acts a.tag{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
@@ -642,11 +648,11 @@ footer span, footer a{overflow-wrap:anywhere}
   <section class="sec reveal" id="notes">
     <div class="side">
       <h2>Lecture notes</h2>
-      <p>Each topic is available as a PDF and as an interactive web page. The whole book is one PDF.</p>
+      <p>Each topic is available as a PDF and as an interactive web page. The whole book is one PDF. Three further lecture notes stand on their own.</p>
     </div>
     <div class="list">
       <div class="row feature" aria-disabled="true">
-        <span class="t">Mathematics for Engineering Students: the full book</span><span class="d">Every topic below in a single PDF.</span><span class="tag soon">Soon</span></div>
+        <span class="t">Mathematics for Engineering Students: the full book</span><span class="d">Linear algebra, analytic geometry, calculus, differential equations and series in a single PDF.</span><span class="tag soon">Soon</span></div>
       <div class="row">
         <span class="t">Linear algebra</span><span class="d">Matrices, determinants and linear systems.</span>
         <span class="acts"><a class="tag" href="pdf/linear-algebra.pdf">PDF</a><a class="tag" href="linear-algebra.html">HTML</a><a class="tag" href="interactives/index.html">Interactive</a></span>
@@ -667,20 +673,21 @@ footer span, footer a{overflow-wrap:anywhere}
         <span class="t">Series</span><span class="d">Numerical, power, Taylor and Fourier series.</span>
         <span class="acts"><span class="tag soon" aria-disabled="true" title="Coming soon">PDF</span><span class="tag soon" aria-disabled="true" title="Coming soon">HTML</span></span>
       </div>
-      <div class="row">
+      <div class="row" aria-disabled="true">
+        <span class="t">Problem sets and solutions</span><span class="d">Exercises with worked solutions.</span><span class="tag soon">Soon</span></div>
+      <p class="grp" id="standalone-notes">Separate lecture notes <span>one PDF each</span></p>
+      <div class="row feature">
         <span class="t">Probability and statistics</span><span class="d">Random variables, distributions, estimation and hypothesis testing.</span>
         <span class="acts"><span class="tag soon" aria-disabled="true" title="Coming soon">PDF</span><span class="tag soon" aria-disabled="true" title="Coming soon">HTML</span></span>
       </div>
-      <div class="row">
+      <div class="row feature">
         <span class="t">Complex analysis</span><span class="d">Complex functions, analyticity, contour integrals and residues.</span>
         <span class="acts"><span class="tag soon" aria-disabled="true" title="Coming soon">PDF</span><span class="tag soon" aria-disabled="true" title="Coming soon">HTML</span></span>
       </div>
-      <div class="row">
+      <div class="row feature">
         <span class="t">Multivariable calculus</span><span class="d">Partial derivatives, multiple integrals and vector calculus.</span>
         <span class="acts"><span class="tag soon" aria-disabled="true" title="Coming soon">PDF</span><span class="tag soon" aria-disabled="true" title="Coming soon">HTML</span></span>
       </div>
-      <div class="row" aria-disabled="true">
-        <span class="t">Problem sets and solutions</span><span class="d">Exercises with worked solutions.</span><span class="tag soon">Soon</span></div>
     </div>
   </section>
 
