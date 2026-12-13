@@ -258,6 +258,14 @@ h2.part .num{color:var(--muted);font-size:.8em}
 .exp-note{max-width:62ch;margin:0 0 1.1em;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--oi-orange);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.95rem}.exp-note b{color:var(--oi-orange)}
 .expnew{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--oi-orange);border:1px solid var(--oi-orange);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:middle}
 .part-note{color:var(--muted);max-width:62ch;margin:0 0 1em}
+/* hub intro: text on the left, notice on the right, no narrow column */
+.part-note{max-width:90ch}
+.intro{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"lead note" "more note";grid-template-rows:auto 1fr;gap:0 44px;align-items:start;margin:0 0 1.4em}
+.intro .lead{grid-area:lead;max-width:none;font-size:1.12rem;margin:0 0 1em}
+.intro .exp-note{grid-area:note;max-width:none;margin:.3em 0 0}
+.intro .part-note{grid-area:more;max-width:none;margin:0}
+@media (max-width:899px){.intro{display:block}.intro .lead{font-size:1.05rem}.intro .exp-note{margin:0 0 1.1em}}
+
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:1.2em 0 2em}
 .fcard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--oi-green);border-radius:14px;padding:14px 16px 16px;display:grid;gap:8px;align-content:start;min-width:0}
 .fcard h3{margin:0;font-size:1.05rem;line-height:1.3}
@@ -319,9 +327,11 @@ h2.part.hidden,.sec-note.hidden{display:none}
 
 <main class="wrap">
   <h1>Interactive tools</h1>
-  <p class="lead">Live figures for the Analytic Geometry notes (Part 2, chapters 4 to 8): vectors, lines, conics, planes and surfaces. Nothing to install and no internet needed: drag the points, move the sliders, and turn the 3D pictures with the mouse or finger.</p>
-  <p class="exp-note" role="note"><b>Experimental.</b> These interactive figures are new and still being developed. Some things may not work perfectly yet, and more figures and features are coming. If something looks wrong, please let the author know.</p>
-  <p class="part-note">49 figures, 21 of them in 3D. Each card names the related section of the notes. Each figure is a single page that also works on its own: use <b>Preview here</b> to try it on this page, or <b>Open full page</b> for the full-size version. Points can be dragged, or focused with Tab and moved with the arrow keys (Shift = larger steps). Most figures also appear inside the notes, next to the figure they belong to (the card says where). A 3D picture turns when you drag it (or focus it and press the arrow keys; Home resets the view). On a phone, drag outside a 3D picture to scroll the page. The matching tools for Part 1 are on the <a href="../index.html">Linear Algebra page</a>, and those for Part 3 on the <a href="../calculus/index.html">Calculus page</a>.</p>
+  <div class="intro">
+    <p class="lead">Live figures for the Analytic Geometry notes (Part 2, chapters 4 to 8): vectors, lines, conics, planes and surfaces. Nothing to install and no internet needed: drag the points, move the sliders, and turn the 3D pictures with the mouse or finger.</p>
+    <p class="exp-note" role="note"><b>Experimental.</b> These interactive figures are new and still being developed. Some things may not work perfectly yet, and more figures and features are coming. If something looks wrong, please let the author know.</p>
+    <p class="part-note">49 figures, 21 of them in 3D. Each card names the related section of the notes. Each figure is a single page that also works on its own: use <b>Preview here</b> to try it on this page, or <b>Open full page</b> for the full-size version. Points can be dragged, or focused with Tab and moved with the arrow keys (Shift = larger steps). Most figures also appear inside the notes, next to the figure they belong to (the card says where). A 3D picture turns when you drag it (or focus it and press the arrow keys; Home resets the view). On a phone, drag outside a 3D picture to scroll the page. The matching tools for Part 1 are on the <a href="../index.html">Linear Algebra page</a>, and those for Part 3 on the <a href="../calculus/index.html">Calculus page</a>.</p>
+  </div>
   <nav class="jump" aria-label="Sections of this page">
     <a href="#sec1">1 · Vectors and forces (9)</a>
     <a href="#sec2">2 · Lines in the plane (10)</a>
