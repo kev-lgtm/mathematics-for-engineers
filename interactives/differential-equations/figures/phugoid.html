@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Aircraft Phugoid: Drag and Damping</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The Aircraft Phugoid: Drag and Damping</h1><p>Change the drag coefficient and follow the speed disturbance. With no drag the motion is a centre; positive drag makes the oscillation decay.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Lanchester's small-disturbance phugoid model, with adjustable drag damping.
+var sk=KAI.slider({label:'Drag damping k (s⁻¹)',min:0,max:.08,step:.002,value:.02,digits:3,onInput:draw});
+var st=KAI.slider({label:'Time t (s)',min:0,max:150,step:1,value:55,digits:0,onInput:draw});
+KAI.$('#ctl').append(sk.el,st.el);
+var V0=60,g=9.81,u0=5,w0=Math.sqrt(2)*g/V0;
+function state(t,k){var a=k/2,wd=Math.sqrt(Math.max(1e-9,w0*w0-a*a)),C=-u0*a/wd,E=Math.exp(-a*t),co=Math.cos(wd*t),si=Math.sin(wd*t),f=u0*co+C*si,fp=-u0*wd*si+C*wd*co;var u=E*f,up=E*(fp-a*f),gamma=-(up+k*u)/g;return {u:u,gamma:gamma,wd:wd,a:a};}
+function draw(){var k=sk.get(),T=st.get(),z=state(T,k),period=2*Math.PI/z.wd,half=k>0?Math.log(2)/(k/2):Infinity;
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 570');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:90,w:750,h:385},{x:[0,150],y:[-6,6]},{x:25,y:2});p.axes();
+ p.curve(function(t){return state(t,k).u;},0,150,700,{stroke:'var(--blue)','stroke-width':3});
+ p.curve(function(t){return 5*Math.exp(-k*t/2);},0,150,250,{stroke:'var(--orange)','stroke-width':1.5,'stroke-dasharray':'7 5'});
+ p.curve(function(t){return -5*Math.exp(-k*t/2);},0,150,250,{stroke:'var(--orange)','stroke-width':1.5,'stroke-dasharray':'7 5'});
+ p.dot(T,z.u,6,{fill:'var(--red)'});
+ p.screenText(88,48,'Speed deviation u(t), initial excess 5 m/s',{'font-size':18,'font-weight':700});
+ p.screenText(88,520,'The dashed envelope is ±5e^(−kt/2).  With k = 0, it is a centre; with k > 0, it is a stable spiral.',{'font-size':13,fill:'var(--muted)'});
+ out([['Eigenvalues','−'+fmt(k/2,3)+' ± '+fmt(z.wd,4)+'i'],['Damped period',fmt(period,2)+' s'],['Amplitude half-life',k>0?fmt(half,1)+' s':'∞ (no drag)'],['At t = '+T+' s','u = '+fmt(z.u,3)+' m/s'],['Flight-path angle','γ = '+fmt(z.gamma,4)+' rad']],'Model parameters: V₀ = 60 m/s, g = 9.81 m/s² and u(0) = 5 m/s, γ(0) = 0. The drag changes the decay rate much more than the oscillation period.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

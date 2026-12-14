@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Step Response: Damping and Overshoot</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Second-Order Step Response: Damping and Overshoot</h1><p>Adjust the damping ratio and natural frequency. Watch the response settle toward the commanded value and see how the overshoot changes.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Underdamped second-order step response from the aviation pitch-model section.
+var sz=KAI.slider({label:'Damping ratio ζ',min:.1,max:.9,step:.02,value:.5,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Natural frequency ωₙ (rad/s)',min:2,max:6,step:.1,value:4,digits:1,onInput:draw});
+var st=KAI.slider({label:'Time t (s)',min:0,max:5,step:.05,value:1,digits:2,onInput:draw});
+KAI.$('#ctl').append(sz.el,sn.el,st.el);
+function response(t,z,w){var wd=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z/Math.sqrt(1-z*z)*Math.sin(wd*t));}
+function draw(){var z=sz.get(),w=sn.get(),t=st.get(),wd=w*Math.sqrt(1-z*z),tp=Math.PI/wd,mp=Math.exp(-Math.PI*z/Math.sqrt(1-z*z)),ts=4/(z*w),y=response(t,z,w);KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:90,w:755,h:365},{x:[0,5],y:[0,1.75]},{x:.5,y:.25});p.axes();
+ p.curve(function(q){return response(q,z,w);},0,5,550,{stroke:'var(--blue)','stroke-width':3.2});
+ p.curve(function(q){return 1+Math.exp(-z*w*q)/Math.sqrt(1-z*z);},0,5,250,{stroke:'var(--orange)','stroke-width':1.5,'stroke-dasharray':'6 5'});
+ p.curve(function(q){return 1-Math.exp(-z*w*q)/Math.sqrt(1-z*z);},0,5,250,{stroke:'var(--orange)','stroke-width':1.5,'stroke-dasharray':'6 5'});
+ p.line(0,1,5,1,{stroke:'var(--muted)','stroke-width':1.2,'stroke-dasharray':'3 5'});p.line(tp,0,tp,1+mp,{stroke:'var(--red)','stroke-width':1.4,'stroke-dasharray':'4 4'});p.dot(t,y,6,{fill:'var(--red)'});p.dot(tp,1+mp,5,{fill:'var(--orange)'});
+ p.screenText(88,48,'Normalized step response θ(t)/θ₀',{'font-size':18,'font-weight':700});
+ out([['Damped frequency ωd',fmt(wd,3)+' rad/s'],['First peak time tp',fmt(tp,3)+' s'],['Overshoot',fmt(100*mp,2)+'%'],['2% settling estimate',fmt(ts,2)+' s'],['At t = '+fmt(t,2),'θ/θ₀ = '+fmt(y,4)]],'For 0 < ζ < 1, the response oscillates around the commanded value 1. Increasing ζ reduces overshoot; increasing ωₙ makes the response faster. The dashed curves show the exponential envelope.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

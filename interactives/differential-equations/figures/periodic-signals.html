@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplace Transforms of Periodic Signals</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Laplace Transforms of Periodic Signals</h1><p>Select a periodic waveform and vary s. The transform uses just one period, multiplied by the geometric repeat factor 1/(1 − e⁻ˢᵀ).</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Periodic-function theorem: only one period is needed, followed by a geometric factor.
+var sw=KAI.select({label:'Periodic signal',options:[
+ {label:'Square wave (T = 2)',value:'square'},
+ {label:'Sawtooth (T = 1)',value:'saw'},
+ {label:'Triangle wave (T = 1)',value:'triangle'},
+ {label:'Rectified sine (T = π)',value:'rectified'}],value:'square',onChange:draw});
+var ss=KAI.slider({label:'Transform parameter s',min:.15,max:2.5,step:.05,value:.8,digits:2,onInput:draw});
+KAI.$('#ctl').append(sw.el,ss.el);
+function setup(key){if(key==='square')return {T:2,f:function(t){return (t%2)<1?1:0;}};if(key==='saw')return {T:1,f:function(t){return t-Math.floor(t+1e-10);}};if(key==='triangle')return {T:1,f:function(t){var r=t-Math.floor(t+1e-10);return r<.5?2*r:2*(1-r);}};return {T:Math.PI,f:function(t){return Math.abs(Math.sin(t));}};}
+function integrate(fn,a,b,n){var h=(b-a)/n,sum=fn(a)+fn(b);for(var i=1;i<n;i++)sum+=(i%2?4:2)*fn(a+i*h);return sum*h/3;}
+function draw(){var key=sw.get(),s=ss.get(),q=setup(key),T=q.T,f=q.f,periodIntegral=integrate(function(t){return Math.exp(-s*t)*f(t);},0,T,800),ratio=Math.exp(-s*T),F=periodIntegral/(1-ratio);
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 640');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var xmax=4*T,p1=KAI.plot(svg,{x:82,y:82,w:755,h:220},{x:[0,xmax],y:[-.08,1.18]},{x:T,y:.5});p1.axes();p1.curve(f,0,xmax,700,{stroke:'var(--blue)','stroke-width':3});p1.line(T,0,T,1.12,{stroke:'var(--red)','stroke-width':2,'stroke-dasharray':'5 4'});p1.screenText(88,48,'Repeated signal: four periods',{'font-size':17,'font-weight':700});
+ var p2=KAI.plot(svg,{x:82,y:385,w:755,h:165},{x:[0,T],y:[0,1.05]},{x:T/4,y:.25});p2.axes();var area=[[0,0]];for(var i=0;i<=350;i++){var t=T*i/350;area.push([t,Math.exp(-s*t)*f(t)]);}area.push([T,0]);p2.poly(area,{fill:'var(--green)',opacity:.18,stroke:'none'});p2.curve(function(t){return Math.exp(-s*t)*f(t);},0,T,350,{stroke:'var(--green)','stroke-width':3});p2.screenText(88,360,'Weighted contribution from the first period',{'font-size':17,'font-weight':700});
+ out([['Period T',fmt(T,4)],['One-period integral',fmt(periodIntegral,5)],['Repeat factor e^(−sT)',fmt(ratio,5)],['Laplace transform',fmt(F,5)]],'L{f} = [∫₀ᵀ e^(−st)f(t)dt] / [1 − e^(−sT)]. The infinite signal is a geometric sum of identical period-shaped contributions, each weighted by an extra factor e^(−sT).');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Two Shift Theorems</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The Two Shift Theorems</h1><p>Compare delaying a signal with multiplying it by an exponential. The time-domain change appears as a simple factor or shift in the s-domain.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Compare time delay and multiplication by an exponential.
+var sm=KAI.seg({label:'Choose the shift theorem',options:[{label:'Time delay',value:'delay'},{label:'Exponential factor',value:'exp'}],value:'delay',onChange:draw});
+var sd=KAI.slider({label:'Delay a',min:0,max:3,step:.05,value:1,digits:2,onInput:draw});
+var sb=KAI.slider({label:'Exponential parameter b',min:-.12,max:.12,step:.01,value:.1,digits:2,onInput:draw});
+var ss=KAI.slider({label:'Transform parameter s',min:.5,max:2.5,step:.05,value:1,digits:2,onInput:draw});
+KAI.$('#ctl').append(sm.el,sd.el,sb.el,ss.el);
+function draw(){var mode=sm.get(),q=sd.get(),b=sb.get(),s=ss.get();sd.el.style.display=mode==='delay'?'grid':'none';sb.el.style.display=mode==='exp'?'grid':'none';KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 560');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:105,w:755,h:325},{x:[0,9],y:[-3.2,3.2]},{x:1,y:1});p.axes();
+ p.curve(function(t){return Math.sin(t);},0,9,450,{stroke:'var(--muted)','stroke-width':2,'stroke-dasharray':'7 5'});
+ var F,formula,interpretation;
+ if(mode==='delay'){
+   p.curve(function(t){return t<q?0:Math.sin(t-q);},0,9,500,{stroke:'var(--blue)','stroke-width':3.2});
+   p.line(q,-3.1,q,3.1,{stroke:'var(--red)','stroke-width':1.6,'stroke-dasharray':'4 4'});
+   F=Math.exp(-s*q)/(s*s+1);formula='L{H(t−a) sin(t−a)} = e^(−as)/(s²+1)';
+   interpretation='The same sine wave starts at t = a. Its transform is multiplied by e^(−as).';
+ }else{
+   p.curve(function(t){return Math.exp(b*t)*Math.sin(t);},0,9,500,{stroke:'var(--blue)','stroke-width':3.2});
+   F=1/((s-b)*(s-b)+1);formula='L{e^(bt) sin t} = 1/((s−b)²+1)';
+   interpretation='Multiplication by e^(bt) shifts the transform: F(s) becomes F(s−b). Here s > b.';
+ }
+ p.screenText(88,58,'Dashed: original sin t     ·     Solid: transformed signal',{'font-size':14,fill:'var(--muted)'});
+ p.screenText(88,475,formula,{'font-size':17,'font-family':'Georgia,serif'});
+ out([['Mode',mode==='delay'?'Second shift theorem':'First shift theorem'],[mode==='delay'?'Delay a':'Exponent b',fmt(mode==='delay'?q:b,2)],['s',fmt(s,2)],['Transform value',fmt(F,5)]],interpretation);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

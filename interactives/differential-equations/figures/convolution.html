@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convolution as a Sliding Weighted Area</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Convolution as a Sliding Weighted Area</h1><p>Explore (1 * e⁻ᵗ)(t). The convolution is the area under a shifted exponential, and its Laplace transform is the product of the two transforms.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// A worked convolution: (1 * e^-t)(t) = integral_0^t e^{-(t-tau)} d tau.
+var st=KAI.slider({label:'Output time t',min:.2,max:7,step:.05,value:2,digits:2,onInput:draw});
+KAI.$('#ctl').append(st.el);
+function draw(){var t=st.get(),value=1-Math.exp(-t);KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 620');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p1=KAI.plot(svg,{x:82,y:82,w:755,h:220},{x:[0,7],y:[0,1.1]},{x:1,y:.2});p1.axes();var area=[[0,0]];for(var i=0;i<=250;i++){var q=t*i/250;area.push([q,Math.exp(-(t-q))]);}area.push([t,0]);p1.poly(area,{fill:'var(--green)',opacity:.2,stroke:'none'});p1.curve(function(q){return Math.exp(-(t-q));},0,t,250,{stroke:'var(--green)','stroke-width':3});p1.line(t,0,t,1,{stroke:'var(--red)','stroke-width':1.7,'stroke-dasharray':'5 4'});p1.screenText(88,48,'The integrand over 0 ≤ τ ≤ t',{'font-size':18,'font-weight':700});p1.screenText(88,334,'Area under the curve = ∫₀ᵗ 1 · e^(−(t−τ)) dτ',{'font-size':15,fill:'var(--muted)'});
+ var p2=KAI.plot(svg,{x:82,y:400,w:755,h:150},{x:[0,7],y:[0,1.1]},{x:1,y:.2});p2.axes();p2.curve(function(q){return 1-Math.exp(-q);},0,7,300,{stroke:'var(--blue)','stroke-width':3});p2.dot(t,value,6,{fill:'var(--red)'});p2.screenText(88,375,'Convolution output (1 * e^(−t))(t)',{'font-size':17,'font-weight':700});
+ out([['f(t)', '1'],['g(t)', 'e^(−t)'],['Current time t',fmt(t,2)],['Convolution',fmt(value,5)],['Laplace-domain product','(1/s) · (1/(s+1))']],'The product of two transforms corresponds to convolution in time: L{f*g} = F(s)G(s). Here (1 * e^(−t))(t) = ∫₀ᵗ e^{−(t−τ)} dτ = 1 − e^(−t), not the pointwise product f(t)g(t).');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

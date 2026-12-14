@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: When the Forcing Frequency Matches</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Resonance: When the Forcing Frequency Matches</h1><p>Move the forcing frequency through the natural frequency. At exact resonance the oscillation envelope grows linearly in time.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Compare an off-resonant forced oscillator with the resonant limiting solution.
+var sr=KAI.slider({label:'Frequency ratio Ω/ωₙ',min:.6,max:1.4,step:.01,value:1,digits:2,onInput:draw});
+var st=KAI.slider({label:'Time t',min:0,max:12,step:.1,value:8,digits:1,onInput:draw});
+KAI.$('#ctl').append(sr.el,st.el);
+var A=3,w=2;
+function response(t,r){var O=r*w;if(Math.abs(O-w)<1e-7)return A/(2*w*w)*(Math.sin(w*t)-w*t*Math.cos(w*t));return A/(w*w-O*O)*(Math.sin(O*t)-(O/w)*Math.sin(w*t));}
+function draw(){var r=sr.get(),t=st.get(),O=r*w,res=Math.abs(r-1)<.005,cur=response(t,r),pts=[];var maxv=0;for(var i=0;i<=600;i++){var q=12*i/600,y=response(q,r);pts.push([q,y]);maxv=Math.max(maxv,Math.abs(y));}var lim=Math.max(4,Math.ceil(maxv*1.12));KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 580');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:95,w:755,h:360},{x:[0,12],y:[-lim,lim]},{x:2,y:Math.max(1,Math.round(lim/4))});p.axes();p.poly(pts,{stroke:'var(--blue)','stroke-width':3});
+ if(res){p.curve(function(q){return A*q/(2*w);},0,12,100,{stroke:'var(--red)','stroke-width':1.7,'stroke-dasharray':'7 5'});p.curve(function(q){return -A*q/(2*w);},0,12,100,{stroke:'var(--red)','stroke-width':1.7,'stroke-dasharray':'7 5'});}
+ p.dot(t,cur,6,{fill:'var(--orange)'});p.screenText(88,52,res?'Resonance: forcing frequency equals natural frequency':'Off resonance: two frequencies produce beating',{'font-size':17,'font-weight':700});
+ var formula=res?'x(t) = (A/(2ω²))[sin(ωt) − ωt cos(ωt)]':'x(t) = A/(ω²−Ω²)[sin(Ωt) − (Ω/ω) sin(ωt)]';
+ out([['Natural frequency ω',w+' rad/s'],['Forcing frequency Ω',fmt(O,3)+' rad/s'],['Regime',res?'exact resonance':'off resonance'],['Displacement at t = '+fmt(t,1),fmt(cur,4)],['At resonance','envelope ±(A/(2ω))t']],'With A = 3 and ω = 2, exact resonance gives x(t) = 3/8[sin(2t) − 2t cos(2t)], whose amplitude grows linearly. Away from resonance the response is a bounded superposition of the forcing and natural frequencies.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase Portraits of Linear Systems</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Phase Portraits of Linear Systems</h1><p>Choose a representative 2×2 system. The vector field and trajectory show how the eigenvalues determine the motion near the equilibrium.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Phase portraits for representative 2x2 systems in the chapter.
+var modes = {
+  saddle: { name:'Saddle', A:[[0,1],[2,1]], eig:'λ₁ = 2,  λ₂ = −1', vectors:[[1,2],[1,-1]],
+    note:'One eigenvalue is positive and one is negative. Only points on the stable eigenline approach the origin.' },
+  node: { name:'Stable node', A:[[-1,0],[0,-2]], eig:'λ₁ = −1,  λ₂ = −2', vectors:[[1,0],[0,1]],
+    note:'Both real eigenvalues are negative, so every trajectory approaches the equilibrium.' },
+  spiral: { name:'Stable spiral', A:[[-1,4],[-1,-1]], eig:'λ = −1 ± 2i', vectors:[],
+    note:'The negative real part shrinks the spiral; the imaginary part produces rotation.' },
+  centre: { name:'Centre', A:[[0,1],[-4,0]], eig:'λ = ±2i', vectors:[],
+    note:'The real part is zero: trajectories are closed curves and the amplitude does not decay.' },
+  defective: { name:'Improper node', A:[[1,-1],[1,3]], eig:'λ = 2 (double; one eigenvector)', vectors:[[1,-1]],
+    note:'The repeated eigenvalue has only one independent eigenvector. Trajectories become aligned with that eigenline.' }
+};
+var modeKey='saddle';
+var choose=KAI.seg({label:'System type',options:[
+  {label:'Saddle',value:'saddle'},{label:'Stable node',value:'node'},
+  {label:'Spiral',value:'spiral'},{label:'Centre',value:'centre'},
+  {label:'Improper node',value:'defective'}],value:modeKey,onChange:function(v){modeKey=v;draw();}});
+var sx=KAI.slider({label:'Initial x₁(0)',min:-2,max:2,step:.1,value:1,digits:1,onInput:draw});
+var sy=KAI.slider({label:'Initial x₂(0)',min:-2,max:2,step:.1,value:0,digits:1,onInput:draw});
+var st=KAI.slider({label:'Time t',min:0,max:2.5,step:.05,value:.55,digits:2,onInput:draw});
+KAI.$('#ctl').append(choose.el,sx.el,sy.el,st.el);
+function deriv(A,q){return [A[0][0]*q[0]+A[0][1]*q[1],A[1][0]*q[0]+A[1][1]*q[1]];}
+function add(q,r,k){return [q[0]+k*r[0],q[1]+k*r[1]];}
+function rk4(A,q,dt){var k1=deriv(A,q),k2=deriv(A,add(q,k1,dt/2)),k3=deriv(A,add(q,k2,dt/2)),k4=deriv(A,add(q,k3,dt));return [q[0]+dt*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6,q[1]+dt*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6];}
+function simulate(A,x0,y0,T){var q=[x0,y0],pts=[[q[0],q[1]]],dt=.01,n=Math.round(T/dt);for(var i=0;i<n;i++){q=rk4(A,q,dt);if(!Number.isFinite(q[0])||!Number.isFinite(q[1])||Math.abs(q[0])>8||Math.abs(q[1])>8)break;pts.push([q[0],q[1]]);}return pts;}
+function draw(){
+  var m=modes[modeKey],A=m.A,T=st.get(),pts=simulate(A,sx.get(),sy.get(),T),last=pts[pts.length-1];
+  KAI.clear(svg);svg.setAttribute('viewBox','0 0 860 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  var p=KAI.plot(svg,{x:72,y:76,w:700,h:450},{x:[-3.4,3.4],y:[-3.4,3.4]},{x:1,y:1});p.axes();
+  // Direction field, normalized so arrows show direction without dominating the portrait.
+  for(var x=-2.7;x<=2.71;x+=.65)for(var y=-2.7;y<=2.71;y+=.65){var v=deriv(A,[x,y]),n=Math.hypot(v[0],v[1]);if(n>1e-7)p.arrow(x,y,.22*v[0]/n,.22*v[1]/n,{stroke:'var(--muted)','stroke-width':1.05,opacity:.72});}
+  // Real eigendirections are invariant straight-line solutions.
+  m.vectors.forEach(function(v,i){p.line(-3.3*v[0],-3.3*v[1],3.3*v[0],3.3*v[1],{stroke:i?'var(--green)':'var(--purple)','stroke-width':2,'stroke-dasharray':'8 6',opacity:.9});});
+  p.poly(pts,{stroke:'var(--blue)','stroke-width':3.3});
+  p.dot(sx.get(),sy.get(),6,{fill:'var(--orange)'});p.dot(last[0],last[1],6.5,{fill:'var(--red)'});
+  p.screenText(88,35,m.name,{ 'font-size':19,'font-weight':700 });
+  p.screenText(88,555,'x₁',{ 'font-size':14,'text-anchor':'middle',fill:'var(--muted)' });
+  p.screenText(32,300,'x₂',{ 'font-size':14,'text-anchor':'middle',fill:'var(--muted)' });
+  p.screenText(590,35,'blue: trajectory   ·   arrows: vector field',{ 'font-size':12,fill:'var(--muted)','text-anchor':'end' });
+  out([['Matrix A','[['+A[0].join(', ')+'], ['+A[1].join(', ')+']]'],['Eigenvalues',m.eig],['Current state','('+fmt(last[0],2)+', '+fmt(last[1],2)+')']],m.note);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>

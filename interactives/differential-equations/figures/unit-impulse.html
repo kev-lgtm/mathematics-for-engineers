@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From a Unit-Area Pulse to the Dirac Delta</title>
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Interactive mathematics notes">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>From a Unit-Area Pulse to the Dirac Delta</h1><p>Narrow the pulse while increasing its height. Its area stays one, and its Laplace transform approaches the transform of the unit impulse.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){o.appendChild(h('div',{class:'kv'},h('span',{html:r[0]}),h('b',{html:r[1]})));});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Unit-area rectangular pulses approaching the Dirac delta.
+var se=KAI.slider({label:'Pulse width ε',min:.12,max:1.5,step:.02,value:.5,digits:2,onInput:draw});
+var ss=KAI.slider({label:'Transform parameter s',min:.2,max:3,step:.05,value:1,digits:2,onInput:draw});
+KAI.$('#ctl').append(se.el,ss.el);
+function lap(e,s){return (1-Math.exp(-e*s))/(e*s);}
+function draw(){var e=se.get(),s=ss.get(),height=1/e,L=lap(e,s);KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 620');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p1=KAI.plot(svg,{x:82,y:85,w:755,h:230},{x:[0,2.3],y:[0,8.6]},{x:.5,y:2});p1.axes();p1.poly([[0,0],[0,height],[e,height],[e,0]],{fill:'var(--blue)',opacity:.18,stroke:'none'});p1.line(0,height,e,height,{stroke:'var(--blue)','stroke-width':3});p1.line(0,0,0,height,{stroke:'var(--blue)','stroke-width':3});p1.line(e,0,e,height,{stroke:'var(--blue)','stroke-width':3});p1.screenText(88,49,'A pulse with width ε and height 1/ε',{'font-size':18,'font-weight':700});
+ var p2=KAI.plot(svg,{x:82,y:400,w:755,h:150},{x:[0,1.5],y:[0,1.05]},{x:.25,y:.25});p2.axes();p2.curve(function(x){return lap(x,s);},.03,1.5,300,{stroke:'var(--green)','stroke-width':3});p2.line(0,1,1.5,1,{stroke:'var(--red)','stroke-width':1.6,'stroke-dasharray':'6 5'});p2.dot(e,L,6,{fill:'var(--red)'});p2.screenText(88,375,'Laplace transform of the pulse versus ε',{'font-size':17,'font-weight':700});
+ out([['Width ε',fmt(e,2)],['Height 1/ε',fmt(height,3)],['Pulse area', '1 exactly'],['L{dε}(s)',fmt(L,5)],['Delta limit','1 as ε → 0']],'The pulse gets narrower and taller while keeping area 1. Its transform (1 − e^(−εs))/(εs) tends to 1, which is L{δ(t)}. The delta is defined by its action inside an integral, not as an ordinary function.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/de-host.js"></script>
+</body>
+</html>
