@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviation: Pitot-Tube Compressibility Correction</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Aviation: Pitot-Tube Compressibility Correction</h1><p>Compare the exact isentropic pressure correction with successive terms of its binomial series. The Mach-number slider shows how the incompressible airspeed-indicator error grows.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Pitot-tube compressibility correction: exact isentropic formula versus the chapter series.
+var sm=KAI.slider({label:'Mach number M',min:.05,max:.99,step:.01,value:.5,digits:2,onInput:draw});KAI.$('#ctl').append(sm.el);
+function exact(M){return (Math.pow(1+.2*M*M,3.5)-1)/(.7*M*M);}
+function p1(M){return 1+M*M/4;}
+function p2(M){return p1(M)+Math.pow(M,4)/40;}
+function p3(M){return p2(M)+Math.pow(M,6)/1600;}
+function draw(){var M=sm.get(),ex=exact(M),a=p1(M),b=p2(M),c=p3(M),over=(Math.sqrt(ex)-1)*100;
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var p=KAI.plot(svg,{x:82,y:95,w:755,h:330},{x:[0,1],y:[.99,1.33]},{x:.1,y:.05});p.axes();p.curve(exact,0.01,1,500,{stroke:'var(--green)','stroke-width':3.2});p.curve(p1,0,1,400,{stroke:'var(--blue)','stroke-width':2,'stroke-dasharray':'6 4'});p.curve(p2,0,1,400,{stroke:'var(--orange)','stroke-width':2.3,'stroke-dasharray':'4 4'});p.curve(p3,0,1,400,{stroke:'var(--purple)','stroke-width':2.3});p.dot(M,ex,6,{fill:'var(--red)'});p.screenText(88,52,'Exact q꜀/q and its partial-series approximations',{'font-size':17,'font-weight':700});
+ out([['Mach number M',fmt(M,2)],['Exact q꜀/q',fmt(ex,7)],['Through M²',fmt(a,7)],['Through M⁴',fmt(b,7)],['Through M⁶',fmt(c,7)],['Speed over-reading',fmt(over,3)+'%']],`The chapter's series is q꜀/q = 1 + M²/4 + M⁴/40 + M⁶/1600 + ⋯. The exact curve is ( (1 + 0.2M²)³⋅⁵ − 1 )/(0.7M²). The physical discussion is for M < 1; at M = 1 a shock wave forms and a different formula applies.`);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

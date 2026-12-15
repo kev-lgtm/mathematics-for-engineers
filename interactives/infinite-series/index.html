@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive tools — Infinite Series, Part 5 · Mathematics for Engineering Students</title>
+<meta name="description" content="Interactive figures for the Infinite Series notes, Part 5: convergence tests, power series, Taylor series, applications and Fourier series, 24 figures. Works offline.">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+
+<style>
+:root {
+  --bg: #F5F6FB;
+  --surface: #FFFFFF;
+  --ink: #14173A;
+  --muted: #5B607F;
+  --line: #D9DCEC;
+  --accent: #3B3FD8;
+  --accent2: #E8457C;
+  --oi-blue: #0072B2;
+  --oi-green: #00785A;
+  --oi-verm: #B34700;
+  --oi-orange: #E69F00;
+  --oi-sky: #56B4E9;
+  --title: #19196E;
+  --grad: linear-gradient(120deg, var(--accent), var(--accent2));
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --display: "Big Shoulders Display", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --row-color: #F4A261;
+  --col-color: #56B4E9;
+  --cell-color: #2A9D8F;
+}
+:root{color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg: #0F1226;--surface: #171B38;--ink: #EEF0FF;--muted: #9AA0C4;--line: #262B52;--accent: #8C93FF;--accent2: #FF7AA8;--title: #B8C0FF;--row-color: #E9C46A;--col-color: #7EC8E3;--cell-color: #2A9D8F;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg: #0F1226;--surface: #171B38;--ink: #EEF0FF;--muted: #9AA0C4;--line: #262B52;--accent: #8C93FF;--accent2: #FF7AA8;--title: #B8C0FF;--row-color: #E9C46A;--col-color: #7EC8E3;--cell-color: #2A9D8F;}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 1.05rem/1.6 var(--sans); -webkit-font-smoothing: antialiased;
+}
+a { color: var(--oi-blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px 80px; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+}
+.topbar-in {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 12px 20px;
+  align-items: center; justify-content: space-between;
+}
+.brand {
+  font-family: var(--display); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  font-size: 1.05rem; color: var(--ink);
+}
+.topbar nav { display: flex; flex-wrap: wrap; gap: 12px; font-size: .88rem; font-weight: 500; color: var(--muted); }
+.topbar nav a { color: inherit; }
+.topbar nav a:hover { color: var(--accent); }
+
+h1 {
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15;
+  color: var(--title); margin: 1.4em 0 .3em;
+}
+h2 {
+  font-family: var(--display); font-weight: 600;
+  font-size: 1.45rem; color: var(--title); margin: 2.2em 0 .5em;
+  border-bottom: 2px solid var(--line); padding-bottom: .25em;
+}
+h2 .num { color: var(--accent); margin-right: .35em; }
+.lead { color: var(--muted); font-size: 1.05rem; max-width: 42ch; margin: 0 0 1.5em; }
+
+/* Interactive card */
+.interactive {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+  margin: 1.2em 0 2em;
+  border-left: 4px solid var(--accent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.interactive .box-label {
+  font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--accent); margin: 0 0 6px;
+}
+.interactive .hint {
+  font-size: .95rem; color: var(--muted); margin: 0 0 14px;
+}
+
+/* Matrix grid (shared) */
+.matrix-grid {
+  display: inline-grid;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: .95rem;
+  user-select: none;
+}
+.matrix-grid .cell {
+  width: 52px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .12s;
+}
+.matrix-grid .cell:hover { border-color: var(--accent); }
+.matrix-grid .cell.row-hl { background: color-mix(in srgb, var(--row-color) 28%, var(--bg)); }
+.matrix-grid .cell.col-hl { background: color-mix(in srgb, var(--col-color) 28%, var(--bg)); }
+.matrix-grid .cell.both-hl {
+  background: color-mix(in srgb, var(--cell-color) 40%, var(--bg));
+  border-color: var(--cell-color);
+  font-weight: 600;
+  color: var(--cell-color);
+}
+.matrix-grid .cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Editable number inputs inside matrices */
+.matrix-grid input.cell-in {
+  width: 52px; height: 40px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: .95rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0;
+}
+.matrix-grid input.cell-in:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+/* Controls */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 8px 12px;
+  align-items: center; margin: 12px 0;
+}
+.controls button, .btn {
+  font-family: var(--sans);
+  font-size: .88rem; font-weight: 500;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.controls button:hover, .btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.controls button.active, .btn.active {
+  background: var(--grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.controls label { font-size: .9rem; color: var(--muted); }
+.controls input[type="range"] {
+  width: 140px; accent-color: var(--accent); cursor: pointer;
+}
+.out {
+  font-family: var(--mono);
+  font-size: .95rem;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+  min-height: 1.4em;
+}
+.out strong { color: var(--accent); }
+.warn { color: var(--oi-verm); font-weight: 500; }
+
+/* SVG canvases */
+.svg-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 12px auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+
+/* Two-column layouts */
+.pair {
+  display: flex; flex-wrap: wrap; gap: 20px;
+  align-items: flex-start; justify-content: center;
+  margin: 12px 0;
+}
+.pair > div { text-align: center; }
+.pair .caption {
+  font-size: .85rem; color: var(--muted); margin-top: 6px;
+}
+
+/* Legend chips */
+.legend {
+  display: flex; flex-wrap: wrap; gap: 10px 16px;
+  font-size: .85rem; color: var(--muted); margin: 8px 0 4px;
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px; height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.leg-row::before { background: var(--row-color); }
+.leg-col::before { background: var(--col-color); }
+.leg-cell::before { background: var(--cell-color); }
+
+footer {
+  max-width: 1280px; margin: 0 auto;
+  padding: 28px 20px 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .9rem;
+}
+.toc-mini {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px 20px; margin: 1.5em 0;
+}
+.toc-mini ol { margin: 0; padding-left: 1.3em; }
+.toc-mini li { margin: .3em 0; }
+.toc-mini a { color: var(--ink); }
+.toc-mini a:hover { color: var(--accent); }
+
+@media (max-width: 600px) {
+  .wrap { padding: 0 14px 60px; }
+  .matrix-grid .cell, .matrix-grid input.cell-in { width: 44px; height: 36px; font-size: .88rem; }
+}
+
+/* ===== hub additions ===== */
+.jump{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 1.4em}
+.jump a{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:.9rem;font-weight:500}
+.jump a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+h2.part{font-size:1.75rem;margin-top:2.2em;border-bottom:3px solid var(--accent)}
+h2.part .num{color:var(--muted);font-size:.8em}
+.exp-note{max-width:62ch;margin:0 0 1.1em;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--oi-orange);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.95rem}.exp-note b{color:var(--oi-orange)}
+.expnew{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--oi-orange);border:1px solid var(--oi-orange);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:middle}
+.part-note{color:var(--muted);max-width:62ch;margin:0 0 1em}
+/* hub intro: text on the left, notice on the right, no narrow column */
+.part-note{max-width:90ch}
+.intro{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"lead note" "more note";grid-template-rows:auto 1fr;gap:0 44px;align-items:start;margin:0 0 1.4em}
+.intro .lead{grid-area:lead;max-width:none;font-size:1.12rem;margin:0 0 1em}
+.intro .exp-note{grid-area:note;max-width:none;margin:.3em 0 0}
+.intro .part-note{grid-area:more;max-width:none;margin:0}
+@media (max-width:899px){.intro{display:block}.intro .lead{font-size:1.05rem}.intro .exp-note{margin:0 0 1.1em}}
+
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:1.2em 0 2em}
+.fcard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--oi-green);border-radius:14px;padding:14px 16px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.fcard h3{margin:0;font-size:1.05rem;line-height:1.3}
+.fcard .fnum{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+.fcard p{margin:0;font-size:.92rem;color:var(--muted);line-height:1.5}
+.fcard .try{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.fcard .where{font-size:.8rem}
+.fcard .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.fcard .btn{text-decoration:none;display:inline-block;cursor:pointer}
+.fbox iframe{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:6px}
+.fcard.open{grid-column:1/-1}
+.license{font-size:.82rem;color:var(--muted);max-width:70ch;margin:.6em auto 0}
+footer{text-align:center;padding:28px 20px 40px;font-size:.9rem;color:var(--muted)}
+footer p{margin:.3em 0}
+@media print{.topbar,.jump,.fbox{display:none!important}}
+
+
+/* analytic geometry hub */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 1.2em}
+.filters span.lab{color:var(--muted);font-size:.9rem;margin-right:2px}
+.filters label{position:relative;display:inline-block}
+.filters input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.filters label span{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.9rem;font-weight:500}
+.filters input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.filters input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.dim{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--oi-blue);color:var(--oi-blue);border-radius:6px;padding:0 6px;margin-left:8px;vertical-align:middle}
+.fcard[data-dim="3D"]{border-left-color:var(--oi-blue)}
+h2.part .cnt{color:var(--muted);font-size:.6em;font-weight:500;margin-left:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fcard.hidden{display:none}
+h2.part.hidden,.sec-note.hidden{display:none}
+
+/* theme-v1: Light / Auto / Dark switch */
+.theme-switch{display:none;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.theme-ui .theme-switch{display:inline-flex}
+.theme-switch button{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+.theme-switch button:hover{color:var(--ink)}
+.theme-switch button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.theme-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-switch svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (forced-colors:active){.theme-switch button[aria-pressed="true"]{outline:2px solid CanvasText}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../infinite-series.html">Infinite Series · Interactive tools</a>
+    <nav aria-label="Site">
+      <a href="../../index.html">Home</a>
+      <a href="../../infinite-series.html">Notes</a>
+      <a href="../index.html" title="Linear Algebra interactive tools">Algebra tools</a>
+      <a href="../analytic-geometry/index.html" title="Analytic Geometry interactive tools">Geometry tools</a>
+      <a href="../calculus/index.html" title="Calculus interactive tools">Calculus tools</a>
+      <a href="../differential-equations/index.html" title="Differential Equations interactive tools">Diff. Eq. tools</a>
+      <a href="#sec1">Figures</a>
+      
+          <div class="theme-switch" role="group" aria-label="Colour theme"><button type="button" data-theme-set="light" aria-pressed="false" title="Light theme" aria-label="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><button type="button" data-theme-set="auto" aria-pressed="false" title="Match my device" aria-label="Match my device setting"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" title="Dark (navy) theme" aria-label="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Interactive tools</h1>
+  <div class="intro">
+    <p class="lead">Live figures for the Infinite Series notes (Part 5): convergence tests, power series and Taylor series, applications in aviation and engineering, and Fourier series. Nothing to install and no internet needed: move the sliders, press the buttons, and watch the sums and approximations change.</p>
+    <p class="exp-note" role="note"><b>Experimental.</b> These interactive figures are new and still being developed. Some things may not work perfectly yet, and more figures and features are coming. If something looks wrong, please let the author know.</p>
+    <p class="part-note">24 figures. Each card names the related section of the notes (and the figure it belongs to). Each figure is a single page that also works on its own: use <b>Preview here</b> to try it on this page, or <b>Open full page</b> for the larger version.</p>
+  </div>
+  <nav class="jump" aria-label="Sections of this page">
+    <a href="#sec1">22 · Series and convergence tests (4)</a>
+    <a href="#sec2">22 · Power series and Taylor series (4)</a>
+    <a href="#sec3">22 · Applications in aviation and engineering (4)</a>
+    <a href="#sec4">23 · Fourier series (12)</a>
+  </nav>
+
+  <h2 class="part" id="sec1"><span class="num">22</span> Series and convergence tests <span class="cnt">(4)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-partial-sums" data-dim="2D">
+      <h3><span class="fnum">Figure 1</span>Infinite Series: Partial Sums and Convergence</h3>
+      <p>Compare the partial sums and terms of a geometric series, the harmonic series, and a convergent p-series. Notice why terms tending to zero do not by themselves prove convergence.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-22-1-1">22.1.1 The Definition</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/partial-sums.html?title=0" data-title="Infinite Series: Partial Sums and Convergence">Preview here</button> <a class="btn" href="figures/partial-sums.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-integral-test" data-dim="2D">
+      <h3><span class="fnum">Figure 2</span>The Integral Test and Remainder Bounds</h3>
+      <p>Visualise the decreasing function f(x) = x⁻ᵖ and the rectangles used by the integral test. Change p and N to see the convergence threshold and the two-sided remainder estimate.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-22-2-1">22.2.1 The Integral Test and p-Series</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/integral-test.html?title=0" data-title="The Integral Test and Remainder Bounds">Preview here</button> <a class="btn" href="figures/integral-test.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-alternating-series" data-dim="2D">
+      <h3><span class="fnum">Figure 3</span>Alternating Series: Bracketing the Sum</h3>
+      <p>The alternating harmonic partial sums jump above and below ln 2, while the absolute-value partial sums grow without bound. Explore the Leibniz error estimate.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-alternating">22.3 Alternating Series and Absolute Convergence</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/alternating-series.html?title=0" data-title="Alternating Series: Bracketing the Sum">Preview here</button> <a class="btn" href="figures/alternating-series.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-ratio-root-tests" data-dim="2D">
+      <h3><span class="fnum">Figure 4</span>The Ratio Test and the Root Test</h3>
+      <p>Follow the consecutive-term ratio or nth root for several examples from the chapter. The limit relative to 1 predicts convergence, divergence, or an inconclusive test.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-22-2-2">22.2.2 Comparison, the Ratio and Root Tests</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/ratio-root-tests.html?title=0" data-title="The Ratio Test and the Root Test">Preview here</button> <a class="btn" href="figures/ratio-root-tests.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec2"><span class="num">22</span> Power series and Taylor series <span class="cnt">(4)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-power-series-intervals" data-dim="2D">
+      <h3><span class="fnum">Figure 5</span>Power Series: Radius and Endpoints</h3>
+      <p>Three series have the same radius R = 1 but different endpoint behaviour. Choose x and watch the partial sums reveal why each endpoint must be tested separately.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-power">22.4 Power Series</a> &middot; <a href="../../infinite-series.html#fig:ser-intervals">Figure 22.2</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/power-series-intervals.html?title=0" data-title="Power Series: Radius and Endpoints">Preview here</button> <a class="btn" href="figures/power-series-intervals.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-geometric-partials" data-dim="2D">
+      <h3><span class="fnum">Figure 6</span>Geometric Series: Partial Polynomials</h3>
+      <p>Compare Pₙ(x) = 1 + x + ⋯ + xⁿ with 1/(1−x). Move x inside and outside the interval of convergence and increase the polynomial degree.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-power">22.4 Power Series</a> &middot; <a href="../../infinite-series.html#fig:ser-geometric-partial">Figure 22.3</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/geometric-partials.html?title=0" data-title="Geometric Series: Partial Polynomials">Preview here</button> <a class="btn" href="figures/geometric-partials.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-taylor-explorer" data-dim="2D">
+      <h3><span class="fnum">Figure 7</span>Taylor Polynomials: From Local to Global</h3>
+      <p>Select eˣ, sin x, or cos x and compare its Maclaurin polynomial with the exact function. Explore how the degree and evaluation point affect the approximation.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-taylor">22.6 Taylor and Maclaurin Series</a> &middot; <a href="../../infinite-series.html#fig:ser-series-intro">Figure 22.1</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/taylor-explorer.html?title=0" data-title="Taylor Polynomials: From Local to Global">Preview here</button> <a class="btn" href="figures/taylor-explorer.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-taylor-error-bound" data-dim="2D">
+      <h3><span class="fnum">Figure 8</span>Taylor Error: Actual Error and Lagrange Bound</h3>
+      <p>Compare the actual approximation error with the guaranteed Lagrange remainder bound in the chapter’s examples for e at x = 1 and sin(0.1).</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-22-6-1">22.6.1 Which Series Belongs to a Function?</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/taylor-error-bound.html?title=0" data-title="Taylor Error: Actual Error and Lagrange Bound">Preview here</button> <a class="btn" href="figures/taylor-error-bound.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec3"><span class="num">22</span> Applications in aviation and engineering <span class="cnt">(4)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-pitot-series" data-dim="2D">
+      <h3><span class="fnum">Figure 9</span>Aviation: Pitot-Tube Compressibility Correction</h3>
+      <p>Compare the exact isentropic pressure correction with successive terms of its binomial series. The Mach-number slider shows how the incompressible airspeed-indicator error grows.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-app-pitot">22.7.1 Aviation: The Airspeed Indicator at High Speed</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/pitot-series.html?title=0" data-title="Aviation: Pitot-Tube Compressibility Correction">Preview here</button> <a class="btn" href="figures/pitot-series.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-breguet-range" data-dim="2D">
+      <h3><span class="fnum">Figure 10</span>Aviation: Breguet Range and the Logarithmic Series</h3>
+      <p>Approximate −ln(1−f) in the Breguet range equation by its positive power series. Explore the range estimate and the chapter’s guaranteed tail bound.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-app-breguet">22.7.2 Aviation: The Breguet Range Equation</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/breguet-range.html?title=0" data-title="Aviation: Breguet Range and the Logarithmic Series">Preview here</button> <a class="btn" href="figures/breguet-range.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-pendulum-series" data-dim="2D">
+      <h3><span class="fnum">Figure 11</span>Engineering: Period of a Suspended Load</h3>
+      <p>Compare the exact pendulum period (computed from the defining integral) with the binomial-series approximation and the small-angle correction.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-app-pendulum">22.7.4 Engineering: The Swing of a Suspended Load</a> &middot; <a href="../../infinite-series.html#fig:ser-pendulum">Figure 22.4</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/pendulum-series.html?title=0" data-title="Engineering: Period of a Suspended Load">Preview here</button> <a class="btn" href="figures/pendulum-series.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-bounced-landing" data-dim="2D">
+      <h3><span class="fnum">Figure 12</span>Physics: Repeated Bounces in a Landing</h3>
+      <p>Explore the geometric series of rebound flight times and heights. The idealised model has infinitely many bounces but a finite total flight time.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:ser-applications">22.7 Applications in Physics and Engineering</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/bounced-landing.html?title=0" data-title="Physics: Repeated Bounces in a Landing">Preview here</button> <a class="btn" href="figures/bounced-landing.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+  <h2 class="part" id="sec4"><span class="num">23</span> Fourier series <span class="cnt">(12)</span></h2>
+  <div class="gal">
+    <article class="fcard" id="fig-square-wave-synthesis" data-dim="2D">
+      <h3><span class="fnum">Figure 13</span>Build a square wave from harmonics</h3>
+      <p>Add odd sine harmonics one at a time and watch the partial sum approach a square wave. The coefficients are those derived in the chapter.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-1-1">23.1.1 The Idea of Fourier</a> &middot; <a href="../../infinite-series.html#fig:four-synth">Figure 23.1</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/square-wave-synthesis.html?title=0" data-title="Build a square wave from harmonics">Preview here</button> <a class="btn" href="figures/square-wave-synthesis.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-sawtooth-series" data-dim="2D">
+      <h3><span class="fnum">Figure 14</span>Sawtooth wave: partial sums</h3>
+      <p>Explore the Fourier series of the periodic extension of f(x)=x on (−π,π). Compare the exact periodic signal with finite partial sums.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:c22-coeffs">23.2 Orthogonality and the Fourier Coefficients</a> &middot; <a href="../../infinite-series.html#fig:four-saw">Figure 23.2</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/sawtooth-series.html?title=0" data-title="Sawtooth wave: partial sums">Preview here</button> <a class="btn" href="figures/sawtooth-series.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-half-range-expansions" data-dim="2D">
+      <h3><span class="fnum">Figure 15</span>Half-range sine and cosine expansions</h3>
+      <p>For f(x)=x on (0,L), compare the odd extension (sine series) with the even extension (cosine series). Change the truncation order and the interval length.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-3-3">23.3.3 Half-Range Expansions</a> &middot; <a href="../../infinite-series.html#fig:four-halfrange">Figure 23.3</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/half-range-expansions.html?title=0" data-title="Half-range sine and cosine expansions">Preview here</button> <a class="btn" href="figures/half-range-expansions.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-gibbs-phenomenon" data-dim="2D">
+      <h3><span class="fnum">Figure 16</span>Gibbs phenomenon near a jump</h3>
+      <p>Zoom in near the discontinuity of the square wave. Increase the number of odd harmonics and observe that the oscillations become narrower but the overshoot does not disappear.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-4-1">23.4.1 The Gibbs Phenomenon</a> &middot; <a href="../../infinite-series.html#fig:four-gibbs">Figure 23.4</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/gibbs-phenomenon.html?title=0" data-title="Gibbs phenomenon near a jump">Preview here</button> <a class="btn" href="figures/gibbs-phenomenon.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-coefficient-decay" data-dim="2D">
+      <h3><span class="fnum">Figure 17</span>Smoothness controls coefficient decay</h3>
+      <p>Compare how Fourier coefficients decay for signals with jumps, corners, and smooth profiles. The vertical axis is logarithmic (log₁₀ of the coefficient magnitude).</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-4-2">23.4.2 Smoothness Controls the Decay of the Coefficients</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/coefficient-decay.html?title=0" data-title="Smoothness controls coefficient decay">Preview here</button> <a class="btn" href="figures/coefficient-decay.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-differentiation-integration" data-dim="2D">
+      <h3><span class="fnum">Figure 18</span>Differentiation roughens; integration smooths</h3>
+      <p>Compare the Fourier series of |x| with its term-by-term derivative. The same coefficients are multiplied by n when differentiated, so high-frequency terms become more prominent.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:deriv-int">23.5 Differentiating and Integrating Fourier Series</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/differentiation-integration.html?title=0" data-title="Differentiation roughens; integration smooths">Preview here</button> <a class="btn" href="figures/differentiation-integration.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-parseval-power" data-dim="2D">
+      <h3><span class="fnum">Figure 19</span>Parseval: where is the square-wave power?</h3>
+      <p>Explore the power carried by each odd harmonic of a unit square wave. The cumulative power approaches 100%, while the higher harmonics contribute progressively less.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:parseval">23.6 Parseval’s Identity, Power and Best Approximation</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/parseval-power.html?title=0" data-title="Parseval: where is the square-wave power?">Preview here</button> <a class="btn" href="figures/parseval-power.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-rectifier-ripple-filter" data-dim="2D">
+      <h3><span class="fnum">Figure 20</span>400 Hz aircraft bus: rectifier ripple and filtering</h3>
+      <p>Model a 115 V RMS, 400 Hz supply after full-wave rectification. Adjust the RC filter corner frequency and the number of ripple harmonics retained.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-7-1">23.7.1 Aviation: Ripple on the 400 Hz Electrical Bus</a> &middot; <a href="../../infinite-series.html#fig:four-rect">Figure 23.5</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/rectifier-ripple-filter.html?title=0" data-title="400 Hz aircraft bus: rectifier ripple and filtering">Preview here</button> <a class="btn" href="figures/rectifier-ripple-filter.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-mount-harmonic-resonance" data-dim="2D">
+      <h3><span class="fnum">Figure 21</span>Aircraft equipment mount: a harmonic excites resonance</h3>
+      <p>A 10 Hz square-wave force contains odd harmonics. Move the mount natural frequency and damping ratio to see which harmonic dominates the steady-state vibration.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-7-2">23.7.2 Aviation: Resonance of an Equipment Mount with a Harmonic of the Excitation</a> &middot; <a href="../../infinite-series.html#fig:four-vib">Figure 23.6</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/mount-harmonic-resonance.html?title=0" data-title="Aircraft equipment mount: a harmonic excites resonance">Preview here</button> <a class="btn" href="figures/mount-harmonic-resonance.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-wing-lift-induced-drag" data-dim="2D">
+      <h3><span class="fnum">Figure 22</span>Wing lift distribution and induced-drag penalty</h3>
+      <p>Modify the third- and fifth-harmonic circulation coefficients. Compare the resulting spanwise loading with the elliptic distribution and calculate the induced-drag penalty.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-7-3">23.7.3 Aviation: Spanwise Lift and Induced Drag of a Wing</a> &middot; <a href="../../infinite-series.html#fig:four-lift">Figure 23.7</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/wing-lift-induced-drag.html?title=0" data-title="Wing lift distribution and induced-drag penalty">Preview here</button> <a class="btn" href="figures/wing-lift-induced-drag.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-heat-bar-diffusion" data-dim="2D">
+      <h3><span class="fnum">Figure 23</span>Cooling of a metal bar: Fourier modes decay</h3>
+      <p>Explore the one-dimensional heat equation for the aluminium-alloy bar in the chapter. The ends are held at ambient temperature while the initially hot bar cools.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec-23-7-4">23.7.4 Engineering: Cooling of a Metal Bar</a> &middot; <a href="../../infinite-series.html#fig:four-heat">Figure 23.8</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/heat-bar-diffusion.html?title=0" data-title="Cooling of a metal bar: Fourier modes decay">Preview here</button> <a class="btn" href="figures/heat-bar-diffusion.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+    <article class="fcard" id="fig-harmonics-frequency-phase" data-dim="2D">
+      <h3><span class="fnum">Figure 24</span>Harmonics, blade-passage frequency and phase</h3>
+      <p>Calculate the blade-passage fundamental of a propeller and explore how cosine and sine components combine into one phase-shifted cosine.</p>
+      <p class="where">Related in the notes: <a href="../../infinite-series.html#sec:c22-periodic">23.1 Periodic Functions and Harmonics</a></p>
+      <div class="facts"><button type="button" class="btn fprev" data-src="figures/harmonics-frequency-phase.html?title=0" data-title="Harmonics, blade-passage frequency and phase">Preview here</button> <a class="btn" href="figures/harmonics-frequency-phase.html">Open full page</a></div>
+      <div class="fbox"></div>
+    </article>
+  </div>
+
+</main>
+
+<footer>
+  <p><a href="../../infinite-series.html">← Back to the Infinite Series notes</a> · <a href="../index.html">Linear Algebra tools</a> · <a href="../analytic-geometry/index.html">Analytic Geometry tools</a> · <a href="../calculus/index.html">Calculus tools</a> · <a href="../differential-equations/index.html">Differential Equations tools</a> · <a href="../../index.html">Home</a></p>
+  <p class="license">© 2026 Kaveh Eftekharinasab, Higher Mathematics Department, Kyiv Aviation Institute. Licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener">CC BY-SA 4.0</a>: you may share and adapt this material with attribution, under the same license.</p>
+</footer>
+<script src="../figures/assets/kai-host.js"></script>
+<script>
+document.querySelectorAll('.fprev').forEach(function(b){
+  b.addEventListener('click',function(){
+    var card=b.closest('.fcard'), box=card.querySelector('.fbox');
+    if(box.firstChild){box.innerHTML='';b.textContent='Preview here';card.classList.remove('open');return;}
+    var f=document.createElement('iframe'); f.src=b.dataset.src; f.title=b.dataset.title; f.loading='lazy'; f.height=480;
+    box.appendChild(f); b.textContent='Close preview'; card.classList.add('open');
+  });
+});
+
+</script>
+<script>/* mfe-theme-ui */
+(function(){
+  var K="mfe-theme",root=document.documentElement,btns=[].slice.call(document.querySelectorAll("[data-theme-set]"));
+  var COL={light:"#F5F6FB",dark:"#0F1226"};
+  function stored(){try{var t=localStorage.getItem(K);return t==="light"||t==="dark"?t:"auto"}catch(e){return root.getAttribute("data-theme")||"auto"}}
+  function show(t){
+    if(t==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
+    btns.forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-set")===t))});
+    [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'),function(m){
+      if(!m.hasAttribute("data-orig"))m.setAttribute("data-orig",m.getAttribute("content"));
+      m.setAttribute("content",t==="auto"?m.getAttribute("data-orig"):COL[t]);});
+    [].forEach.call(document.querySelectorAll("iframe"),function(f){try{f.contentWindow.postMessage({kai:"theme",theme:t},"*")}catch(e){}});
+  }
+  function choose(t){try{if(t==="auto")localStorage.removeItem(K);else localStorage.setItem(K,t)}catch(e){}show(t)}
+  btns.forEach(function(b){b.addEventListener("click",function(){choose(b.getAttribute("data-theme-set"))})});
+  window.addEventListener("storage",function(e){if(e.key===K||e.key===null)show(stored())});
+  root.classList.add("theme-ui");
+  show(stored());
+})();
+</script>
+</body>
+</html>

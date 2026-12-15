@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taylor Polynomials: From Local to Global</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Taylor Polynomials: From Local to Global</h1><p>Select eˣ, sin x, or cos x and compare its Maclaurin polynomial with the exact function. Explore how the degree and evaluation point affect the approximation.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Select e^x, sin x, or cos x; compare the function with its Maclaurin polynomial.
+var sf=KAI.select({label:'Function',value:'sin',options:[{value:'exp',label:'eˣ'},{value:'sin',label:'sin x'},{value:'cos',label:'cos x'}],onChange:draw});
+var sx=KAI.slider({label:'Evaluate at x',min:-3,max:3,step:.05,value:1.2,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Polynomial degree N',min:0,max:14,step:1,value:5,digits:0,onInput:draw});KAI.$('#ctl').append(sf.el,sx.el,sn.el);
+function poly(type,x,N){var s=0,fac=1;for(var k=0;k<=N;k++){if(k>0)fac*=k;if(type==='exp')s+=Math.pow(x,k)/fac;else if(type==='sin'&&k%2===1)s+=((k%4===1)?1:-1)*Math.pow(x,k)/fac;else if(type==='cos'&&k%2===0)s+=((k%4===0)?1:-1)*Math.pow(x,k)/fac;}return s;}
+function draw(){var type=sf.get(),x=sx.get(),N=sn.get(),f=type==='exp'?Math.exp:type==='sin'?Math.sin:Math.cos,name=type==='exp'?'eˣ':type==='sin'?'sin x':'cos x',approx=poly(type,x,N),exact=f(x);
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 575');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var yr=type==='exp'?[-2,22]:[-1.55,1.55];var p=KAI.plot(svg,{x:82,y:94,w:755,h:350},{x:[-3,3],y:yr},{x:1,y:type==='exp'?5:.5});p.axes();p.curve(f,-3,3,550,{stroke:'var(--green)','stroke-width':3,'stroke-dasharray':'7 5'});p.curve(function(q){return poly(type,q,N);},-3,3,550,{stroke:'var(--blue)','stroke-width':3.2});p.dot(x,Math.max(yr[0]+.03,Math.min(yr[1]-.03,approx)),6,{fill:'var(--red)'});p.screenText(88,52,'Maclaurin polynomial Pₙ compared with '+name,{'font-size':17,'font-weight':700});
+ out([['Function',name],['Degree N',N],['At x',fmt(x,3)],['Exact value',fmt(exact,9)],['Pₙ(x)',fmt(approx,9)],['Absolute error',fmt(Math.abs(exact-approx),9)]],'The degree slider adds terms to the Maclaurin polynomial. The two curves become closer near x = 0 first; the size of the interval with good accuracy depends on the function and the degree.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

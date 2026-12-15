@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Integral Test and Remainder Bounds</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The Integral Test and Remainder Bounds</h1><p>Visualise the decreasing function f(x) = x⁻ᵖ and the rectangles used by the integral test. Change p and N to see the convergence threshold and the two-sided remainder estimate.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Integral-test picture for the p-series: decreasing rectangles versus area under x^(-p).
+var sp=KAI.slider({label:'Exponent p',min:.6,max:2.4,step:.05,value:1.5,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Remainder starts after N',min:2,max:10,step:1,value:5,digits:0,onInput:draw});
+KAI.$('#ctl').append(sp.el,sn.el);
+function draw(){var pwr=sp.get(),N=sn.get();KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:90,w:755,h:340},{x:[1,11],y:[0,1.12]},{x:1,y:.2});p.axes();
+ // Left-endpoint rectangles dominate the area under a decreasing function.
+ for(var n=1;n<=10;n++){var a=p.map(n,0),b=p.map(n+1,Math.pow(n,-pwr));p.add('rect',{x:a[0]+1,y:b[1],width:b[0]-a[0]-2,height:a[1]-b[1],fill:'var(--blue)',opacity:.12,stroke:'var(--blue)','stroke-width':.8});}
+ p.curve(function(x){return Math.pow(x,-pwr);},1,11,500,{stroke:'var(--blue)','stroke-width':3.2});
+ p.line(N,0,N,Math.pow(N,-pwr),{stroke:'var(--red)','stroke-width':2,'stroke-dasharray':'5 4'});p.line(N+1,0,N+1,Math.pow(N+1,-pwr),{stroke:'var(--green)','stroke-width':2,'stroke-dasharray':'5 4'});
+ p.screenText(88,52,'f(x) = 1/xᵖ and the upper rectangles aₙ = f(n)',{'font-size':17,'font-weight':700});
+ var conv=pwr>1+1e-10,lo,hi;
+ if(conv){lo=Math.pow(N+1,1-pwr)/(pwr-1);hi=Math.pow(N,1-pwr)/(pwr-1);}
+ var left=conv?fmt(lo,6):'∞',right=conv?fmt(hi,6):'∞';
+ out([['Exponent p',fmt(pwr,2)],['Series',`Σ 1/n^${fmt(pwr,2)}`],['Converges?',conv?'Yes, because p > 1':'No, the integral diverges'],['Lower remainder bound',left],['Upper remainder bound',right]],conv?`For Rₙ = Σₖ₌ₙ₊₁∞ 1/kᵖ, the integral test gives ∫ₙ₊₁∞ x⁻ᵖ dx ≤ Rₙ ≤ ∫ₙ∞ x⁻ᵖ dx. The rectangles show why the two integrals trap the tail.`:(Math.abs(pwr-1)<.025?'At p = 1 the comparison integral is ∫ dx/x = ln x, which grows without bound.':'For p < 1 the integral ∫₁∞ x⁻ᵖ dx also diverges. The partial sums of the positive series are therefore unbounded.'));
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

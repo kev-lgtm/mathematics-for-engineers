@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ratio Test and the Root Test</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>The Ratio Test and the Root Test</h1><p>Follow the consecutive-term ratio or nth root for several examples from the chapter. The limit relative to 1 predicts convergence, divergence, or an inconclusive test.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Explore the limiting ratio or nth root for examples stated in the chapter.
+var sm=KAI.select({label:'Choose a textbook example',value:'n2over3n',options:[
+ {value:'n2over3n',label:'Σ n² / 3ⁿ (ratio test)'},
+ {value:'factorial',label:'Σ n! / nⁿ (ratio test)'},
+ {value:'2nover n',label:'Σ 2ⁿ / n (ratio test)'},
+ {value:'root',label:'Σ (n/(2n+1))ⁿ (root test)'},
+ {value:'3nfac',label:'Σ 3ⁿ / n! (ratio test)'}
+],onChange:draw});
+var sn=KAI.slider({label:'Highlighted index n',min:1,max:30,step:1,value:8,digits:0,onInput:draw});KAI.$('#ctl').append(sm.el,sn.el);
+function val(k,n){if(k==='n2over3n')return (n+1)*(n+1)/(3*n*n);if(k==='factorial')return Math.pow(n/(n+1),n);if(k==='2nover n')return 2*n/(n+1);if(k==='root')return n/(2*n+1);return 3/(n+1);}
+function draw(){var k=sm.get(),N=sn.get(),isRoot=k==='root',L=k==='n2over3n'?1/3:k==='factorial'?1/Math.E:k==='2nover n'?2:k==='root'?.5:0;
+ var pts=[];for(var n=1;n<=30;n++)pts.push([n,val(k,n)]);var current=val(k,N),conv=L<1?'Converges absolutely':L>1?'Diverges':'Inconclusive';
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 560');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var ymax=Math.max(2.2,Math.max.apply(null,pts.map(q=>q[1]))*1.12);var p=KAI.plot(svg,{x:82,y:92,w:755,h:340},{x:[1,30],y:[0,ymax]},{x:5,y:.5});p.axes();p.line(1,1,30,1,{stroke:'var(--red)','stroke-width':2,'stroke-dasharray':'6 5'});p.line(1,L,30,L,{stroke:'var(--green)','stroke-width':2,'stroke-dasharray':'7 5'});p.poly(pts,{stroke:'var(--blue)','stroke-width':3});p.dot(N,current,6,{fill:'var(--orange)'});
+ p.screenText(88,52,isRoot?'n-th roots  ⁿ√aₙ':'Consecutive-term ratios  aₙ₊₁/aₙ',{'font-size':17,'font-weight':700});
+ var test=isRoot?'root test':'ratio test';
+ out([['Test',test],['Limit L',fmt(L,6)],['Value at n = '+N,fmt(current,6)],['Compare with 1',L<1?'L < 1':L>1?'L > 1':'L = 1'],['Conclusion',conv]],L<1?'Because the limiting ratio/root is less than 1, the terms eventually decrease at least geometrically and the positive series converges.':L>1?'The terms do not tend to zero (the ratio/root limit exceeds 1), so the series diverges.':'A limit equal to 1 gives no conclusion. For example, the ratio test is also inconclusive for some convergent series; another test is required.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

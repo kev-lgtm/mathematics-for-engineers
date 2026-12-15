@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering: Period of a Suspended Load</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Engineering: Period of a Suspended Load</h1><p>Compare the exact pendulum period (computed from the defining integral) with the binomial-series approximation and the small-angle correction.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Exact pendulum period ratio (numerical integral) versus the binomial-series approximations.
+var st=KAI.slider({label:'Swing amplitude θ₀',min:0,max:90,step:1,value:30,digits:0,unit:'°',onInput:draw});
+var sn=KAI.slider({label:'Number of series terms',min:1,max:8,step:1,value:3,digits:0,onInput:draw});KAI.$('#ctl').append(st.el,sn.el);
+function coeff(n){var c=1;for(var j=1;j<=n;j++)c*=((2*j-1)/(2*j));return c*c;}
+function series(theta,terms){var k=Math.sin(theta*Math.PI/360),s=0;for(var n=0;n<terms;n++)s+=coeff(n)*Math.pow(k,2*n);return s;}
+function exact(theta){var k=Math.sin(theta*Math.PI/360),N=800,a=0,b=Math.PI/2,h=(b-a)/N,sum=1/Math.sqrt(1-k*k*Math.sin(a)**2)+1/Math.sqrt(1-k*k*Math.sin(b)**2);for(var j=1;j<N;j++)sum+=(j%2?4:2)/Math.sqrt(1-k*k*Math.sin(a+j*h)**2);return (2/Math.PI)*sum*h/3;}
+function draw(){var theta=st.get(),terms=sn.get(),ex=exact(theta),approx=series(theta,terms),small=1+Math.pow(theta*Math.PI/180,2)/16;
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var p=KAI.plot(svg,{x:82,y:95,w:755,h:330},{x:[0,90],y:[.995,1.205]},{x:10,y:.025});p.axes();p.curve(exact,0,90,180,{stroke:'var(--green)','stroke-width':3.2});p.curve(function(q){return series(q,terms);},0,90,180,{stroke:'var(--blue)','stroke-width':3,'stroke-dasharray':'7 4'});p.curve(function(q){return 1+Math.pow(q*Math.PI/180,2)/16;},0,90,180,{stroke:'var(--orange)','stroke-width':2.3,'stroke-dasharray':'3 5'});p.dot(theta,ex,6,{fill:'var(--red)'});p.screenText(88,52,'Period ratio T/T₀ versus swing amplitude',{'font-size':17,'font-weight':700});
+ var T0=2*Math.PI*Math.sqrt(12/9.81);out([['Amplitude θ₀',theta+'°'],['k = sin(θ₀/2)',fmt(Math.sin(theta*Math.PI/360),6)],['Exact numerical T/T₀',fmt(ex,7)],['Series with '+terms+' terms',fmt(approx,7)],['Small-angle correction',fmt(small,7)],['Period for L = 12 m',fmt(T0*ex,4)+' s']],`The exact ratio is (2/π)∫₀^{π/2}(1−k²sin²φ)⁻¹ᐟ² dφ. The series uses Σ [C(2n,n)/4ⁿ]² k²ⁿ. The orange curve is the simpler small-angle correction 1 + θ₀²/16 (θ₀ in radians).`);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

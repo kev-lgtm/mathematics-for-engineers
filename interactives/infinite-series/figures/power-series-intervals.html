@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Series: Radius and Endpoints</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Power Series: Radius and Endpoints</h1><p>Three series have the same radius R = 1 but different endpoint behaviour. Choose x and watch the partial sums reveal why each endpoint must be tested separately.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Endpoint behaviour for three power series with the same radius R = 1.
+var sm=KAI.select({label:'Choose a power series',value:'geom',options:[
+ {value:'geom',label:'Σ xⁿ'},
+ {value:'harm',label:'Σ xⁿ/n'},
+ {value:'square',label:'Σ xⁿ/n²'}
+],onChange:draw});
+var sx=KAI.slider({label:'Evaluate at x',min:-1.4,max:1.4,step:.01,value:-.7,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Number of terms N',min:10,max:80,step:1,value:35,digits:0,onInput:draw});KAI.$('#ctl').append(sm.el,sx.el,sn.el);
+function seriesValue(k,x,N){var s=0,pts=[[0,0]];for(var j=1;j<=N;j++){var term=k==='geom'?Math.pow(x,j-1):Math.pow(x,j)/(k==='harm'?j:j*j);s+=term;pts.push([j,s]);}return {sum:s,pts:pts};}
+function classify(k,x){var atP=Math.abs(x-1)<.006,atM=Math.abs(x+1)<.006,outside=Math.abs(x)>1.006;if(outside)return 'Diverges (outside |x| ≤ 1)';if(k==='geom'){if(atP||atM)return 'Diverges at this endpoint';return 'Absolutely convergent for |x| < 1';}if(k==='harm'){if(atP)return 'Diverges: harmonic series';if(atM)return 'Converges conditionally (alternating harmonic)';return 'Absolutely convergent for |x| < 1';}if(atP||atM)return 'Absolutely convergent at this endpoint';return 'Absolutely convergent for |x| < 1';}
+function draw(){var k=sm.get(),x=sx.get(),N=sn.get(),d=seriesValue(k,x,N),status=classify(k,x),name=k==='geom'?'Σ xⁿ':k==='harm'?'Σ xⁿ/n':'Σ xⁿ/n²';
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 610');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:88,w:755,h:270},{x:[0,N],y:[-6,6]},{x:Math.max(1,Math.round(N/5)),y:2});p.axes();p.poly(d.pts,{stroke:'var(--blue)','stroke-width':3});p.dot(N,Math.max(-5.8,Math.min(5.8,d.sum)),6,{fill:'var(--red)'});p.screenText(88,51,'Partial sums at the selected x',{'font-size':17,'font-weight':700});
+ var p2=KAI.plot(svg,{x:112,y:455,w:700,h:32},{x:[-1.5,1.5],y:[-1,1]},{x:.5,y:1});p2.add('line',{x1:p2.map(-1,0)[0],y1:p2.map(-1,0)[1],x2:p2.map(1,0)[0],y2:p2.map(1,0)[1],stroke:'var(--line)','stroke-width':2});
+ p2.line(-1,0,1,0,{stroke:'var(--blue)','stroke-width':7,'stroke-linecap':'round'});var leftClosed=k==='harm'||k==='square',rightClosed=k==='square';p2.dot(-1,0,7,{fill:leftClosed?'var(--blue)':'var(--bg)',stroke:'var(--blue)','stroke-width':2.2});p2.dot(1,0,7,{fill:rightClosed?'var(--blue)':'var(--bg)',stroke:'var(--blue)','stroke-width':2.2});p2.dot(x,0,5.5,{fill:'var(--red)',stroke:'var(--bg)','stroke-width':1.5});
+ var endpoint=k==='geom'?'Both endpoints open: (−1, 1)':k==='harm'?'Left included, right excluded: [−1, 1)':'Both endpoints included: [−1, 1]';
+ p2.screenText(115,420,'Convergence interval (all three have radius R = 1)',{'font-size':16,'font-weight':700});p2.screenText(112,520,'−1',{'font-size':13,'text-anchor':'middle'});p2.screenText(812,520,'1',{'font-size':13,'text-anchor':'middle'});p2.screenText(462,566,'Filled endpoint: included    ·    Open endpoint: excluded',{'font-size':13,'text-anchor':'middle','fill':'var(--muted)'});
+ out([['Series',name],['Selected x',fmt(x,2)],['N-term partial sum',fmt(d.sum,7)],['Classification',status],['Interval of convergence',endpoint]],'The radius alone does not decide whether either endpoint is included. Substitute x = −1 and x = 1 separately, then test the resulting numerical series.');
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

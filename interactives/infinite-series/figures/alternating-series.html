@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternating Series: Bracketing the Sum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Alternating Series: Bracketing the Sum</h1><p>The alternating harmonic partial sums jump above and below ln 2, while the absolute-value partial sums grow without bound. Explore the Leibniz error estimate.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Alternating harmonic series: partial sums bracket ln(2), while absolute sums diverge.
+var sn=KAI.slider({label:'Number of terms N',min:1,max:30,step:1,value:8,digits:0,onInput:draw});KAI.$('#ctl').append(sn.el);
+function draw(){var N=sn.get(),s=0,h=0,ss=[[0,0]],hh=[[0,0]],terms=[];for(var n=1;n<=N;n++){var a=1/n;s+=(n%2?1:-1)*a;h+=a;ss.push([n,s]);hh.push([n,h]);terms.push([n,a]);}var S=Math.log(2),b=1/(N+1);
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 640');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ var p=KAI.plot(svg,{x:82,y:88,w:755,h:240},{x:[0,N],y:[.35,1.08]},{x:Math.max(1,Math.round(N/6)),y:.1});p.axes();
+ var a=p.map(0,S+b),c=p.map(N,S-b);p.add('rect',{x:a[0],y:a[1],width:c[0]-a[0],height:c[1]-a[1],fill:'var(--green)',opacity:.12,stroke:'none'});
+ p.line(0,S,N,S,{stroke:'var(--green)','stroke-width':2,'stroke-dasharray':'7 5'});p.poly(ss,{stroke:'var(--blue)','stroke-width':3});p.dot(N,s,6,{fill:'var(--red)'});p.screenText(88,51,'Alternating partial sums approach ln 2',{'font-size':17,'font-weight':700});
+ var p2=KAI.plot(svg,{x:82,y:420,w:755,h:145},{x:[0,N],y:[0,Math.max(1.2,h*1.14)]},{x:Math.max(1,Math.round(N/6)),y:.5});p2.axes();p2.poly(hh,{stroke:'var(--orange)','stroke-width':3});p2.dot(N,h,5,{fill:'var(--red)'});p2.screenText(88,390,'Absolute partial sums  Σₖ₌₁ᴺ 1/k',{'font-size':16,'font-weight':700});
+ out([['Alternating sum sₙ',fmt(s,8)],['Limit',fmt(S,8)],['Actual error',fmt(Math.abs(S-s),8)],['Leibniz bound 1/(N+1)',fmt(b,8)],['Absolute sum Hₙ',fmt(h,6)]],`The alternating sum is conditionally convergent: |S − sₙ| ≤ 1/(N+1), and the error has the sign of the first omitted term. The lower plot shows that Σ|aₙ| = Σ1/n still grows without bound.`);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

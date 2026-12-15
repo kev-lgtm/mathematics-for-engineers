@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric Series: Partial Polynomials</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Geometric Series: Partial Polynomials</h1><p>Compare Pₙ(x) = 1 + x + ⋯ + xⁿ with 1/(1−x). Move x inside and outside the interval of convergence and increase the polynomial degree.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Compare P_N(x)=1+x+...+x^N with 1/(1-x) as x and N vary.
+var sx=KAI.slider({label:'Point x',min:-1.45,max:.85,step:.01,value:.65,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Polynomial degree N',min:2,max:24,step:1,value:8,digits:0,onInput:draw});KAI.$('#ctl').append(sx.el,sn.el);
+function pn(x,N){var s=0,t=1;for(var n=0;n<=N;n++){s+=t;t*=x;}return s;}
+function draw(){var x=sx.get(),N=sn.get(),v=pn(x,N),exact=1/(1-x),inside=Math.abs(x)<1;
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 575');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var p=KAI.plot(svg,{x:82,y:96,w:755,h:355},{x:[-1.45,.85],y:[-7,9]},{x:.25,y:2});p.axes();p.curve(function(q){return 1/(1-q);},-1.45,.85,500,{stroke:'var(--green)','stroke-width':2.8,'stroke-dasharray':'7 5'});p.curve(function(q){return pn(q,N);},-1.45,.85,550,{stroke:'var(--blue)','stroke-width':3.2});p.dot(x,Math.max(-6.7,Math.min(8.7,v)),6,{fill:'var(--red)'});p.screenText(88,53,'Solid: Pₙ(x)     ·     Dashed: 1/(1−x)',{'font-size':17,'font-weight':700});
+ out([['Selected x',fmt(x,3)],['Degree N',N],['Pₙ(x)',fmt(v,7)],['1/(1−x)',fmt(exact,7)],['Does Pₙ converge here?',inside?'Yes, to 1/(1−x)':'No: |x| ≥ 1']],inside?'Inside |x| < 1 the geometric series converges to the rational function; increasing N improves the approximation.':(Math.abs(x+1)<.005?'At x = −1 the partial sums alternate between 1 and 0; they do not settle to a limit.':'Outside the radius, the partial sums do not approach 1/(1−x), even though that rational function is defined there.'));
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

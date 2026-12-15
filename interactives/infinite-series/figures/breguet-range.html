@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviation: Breguet Range and the Logarithmic Series</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Aviation: Breguet Range and the Logarithmic Series</h1><p>Approximate −ln(1−f) in the Breguet range equation by its positive power series. Explore the range estimate and the chapter’s guaranteed tail bound.</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Breguet range equation: approximate -ln(1-f) by its positive power series.
+var sf=KAI.slider({label:'Fuel fraction f',min:.05,max:.8,step:.01,value:.25,digits:2,onInput:draw});
+var sn=KAI.slider({label:'Number of series terms N',min:1,max:12,step:1,value:3,digits:0,onInput:draw});KAI.$('#ctl').append(sf.el,sn.el);
+var C=25500;
+function partial(f,N){var s=0;for(var k=1;k<=N;k++)s+=Math.pow(f,k)/k;return s;}
+function bound(f,N){return Math.pow(f,N+1)/((N+1)*(1-f));}
+function draw(){var f=sf.get(),N=sn.get(),exact=-Math.log(1-f),pN=partial(f,N),b=bound(f,N),err=exact-pN;
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 590');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var p=KAI.plot(svg,{x:82,y:95,w:755,h:335},{x:[0,12],y:[0,Math.max(.4,exact*1.18)]},{x:2,y:.1});p.axes();var pts=[[0,0]];for(var n=1;n<=12;n++)pts.push([n,partial(f,n)]);p.line(0,exact,12,exact,{stroke:'var(--green)','stroke-width':2,'stroke-dasharray':'7 5'});p.poly(pts,{stroke:'var(--blue)','stroke-width':3});p.dot(N,pN,6,{fill:'var(--red)'});p.screenText(88,52,'Partial sums for −ln(1−f)',{'font-size':17,'font-weight':700});
+ out([['Fuel fraction f',fmt(f,2)],['Exact logarithm',fmt(exact,8)],['N-term partial sum',fmt(pN,8)],['Range estimate',fmt(C*pN,2)+' km'],['Exact range',fmt(C*exact,2)+' km'],['Actual range error',fmt(C*err,2)+' km'],['Guaranteed error bound',fmt(C*b,2)+' km']],`The Breguet model in the chapter uses R = 25,500[−ln(1−f)] km. Since every term is positive, the partial sums increase from below. The tail estimate is 0 ≤ −ln(1−f) − Sₙ ≤ f⁽ᴺ⁺¹⁾/((N+1)(1−f)); multiply by 25,500 to obtain the range-error bound.`);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>

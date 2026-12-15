@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* mfe-theme */(function(){try{var t=localStorage.getItem("mfe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taylor Error: Actual Error and Lagrange Bound</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/kai.css">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<meta name="author" content="Kaveh Eftekharinasab">
+</head>
+<body>
+<main class="fig">
+  <header class="fig-head"><h1>Taylor Error: Actual Error and Lagrange Bound</h1><p>Compare the actual approximation error with the guaranteed Lagrange remainder bound in the chapter’s examples for e at x = 1 and sin(0.1).</p></header>
+  <div class="layout"><div class="stage" id="stage"></div>
+    <div class="side"><div class="card readout" id="out"></div><div class="card stack" id="ctl"></div></div></div>
+</main>
+<script src="assets/kai.js"></script>
+<script>
+(function () {
+var h=KAI.h,s=KAI.s,fmt=KAI.fmt,svg=s('svg',{role:'img'});KAI.$('#stage').appendChild(svg);
+function out(rows,note){var o=KAI.clear(KAI.$('#out'));rows.forEach(function(r){var kv=h('div',{class:'kv'});kv.appendChild(h('span',{html:r[0]}));kv.appendChild(h('b',{html:r[1]}));o.appendChild(kv);});if(note)o.appendChild(h('p',{class:'note',html:note}));}
+var cr=function(p,q){return [p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];},dt=function(p,q){return p[0]*q[0]+p[1]*q[1]+p[2]*q[2];},ad=function(p,q){return [p[0]+q[0],p[1]+q[1],p[2]+q[2]];},sc=function(k,p){return [k*p[0],k*p[1],k*p[2]];},nm=function(p){return Math.sqrt(dt(p,p));},tri=function(p){return '('+fmt(p[0],2)+', '+fmt(p[1],2)+', '+fmt(p[2],2)+')';};
+// Visualise actual Taylor errors against the guaranteed Lagrange remainder bounds.
+var sm=KAI.seg({label:'Worked example',value:'exp',options:[{value:'exp',label:'e at x = 1'},{value:'sin',label:'sin(0.1)'}],onChange:draw});
+var sn=KAI.slider({label:'Polynomial degree n',min:0,max:12,step:1,value:9,digits:0,onInput:draw});KAI.$('#ctl').append(sm.el,sn.el);
+function fact(n){var v=1;for(var i=2;i<=n;i++)v*=i;return v;}
+function expP(n){var s=0;for(var k=0;k<=n;k++)s+=1/fact(k);return s;}
+function sinP(n,x){var s=0;for(var k=0;k<=n;k++)if(k%2===1)s+=((k%4===1)?1:-1)*Math.pow(x,k)/fact(k);return s;}
+function draw(){var mode=sm.get(),n=sn.get(),labels=[],actual=[],bound=[],point,pointBound,desc;
+ for(var j=0;j<=12;j++){var a,b;if(mode==='exp'){a=Math.abs(Math.E-expP(j));b=3/fact(j+1);}else{a=Math.abs(Math.sin(.1)-sinP(j,.1));b=Math.pow(.1,j+1)/fact(j+1);}actual.push([j,Math.log10(Math.max(a,1e-18))]);bound.push([j,Math.log10(Math.max(b,1e-18))]);}
+ var P=mode==='exp'?expP(n):sinP(n,.1),truth=mode==='exp'?Math.E:Math.sin(.1);point= Math.abs(truth-P);pointBound=mode==='exp'?3/fact(n+1):Math.pow(.1,n+1)/fact(n+1);
+ KAI.clear(svg);svg.setAttribute('viewBox','0 0 900 575');svg.setAttribute('preserveAspectRatio','xMidYMid meet');var p=KAI.plot(svg,{x:82,y:95,w:755,h:340},{x:[0,12],y:[-19,1]},{x:1,y:4});p.axes();p.line(0,-6,12,-6,{stroke:'var(--muted)','stroke-width':1.3,'stroke-dasharray':'4 5'});p.poly(actual,{stroke:'var(--blue)','stroke-width':3});p.poly(bound,{stroke:'var(--red)','stroke-width':2.8,'stroke-dasharray':'7 5'});p.dot(n,Math.log10(Math.max(point,1e-18)),6,{fill:'var(--blue)'});p.dot(n,Math.log10(Math.max(pointBound,1e-18)),6,{fill:'var(--red)'});p.screenText(88,53,'log₁₀(error): actual error and Lagrange bound',{'font-size':17,'font-weight':700});
+ var target=mode==='exp'? 'For e at x = 1 the chapter uses M = 3, so |Rₙ(1)| ≤ 3/(n+1)!. The target 10⁻⁶ is the dashed horizontal line.':'For sin(0.1), every derivative is bounded by 1. At n = 4, P₄ = P₃ and the bound is (0.1)⁵/5! ≈ 8.3×10⁻⁸.';
+ out([['Example',mode==='exp'?'e at x = 1':'sin(0.1)'],['Degree n',n],['Taylor polynomial',fmt(P,10)],['Actual error',point.toExponential(4)],['Lagrange bound',pointBound.toExponential(4)],['Bound satisfied?',point<=pointBound*(1+1e-7)?'Yes':'Check']],target);
+}
+draw();
+
+KAI.autoHeight();
+})();
+</script>
+<script src="assets/ser-host.js"></script>
+</body>
+</html>
