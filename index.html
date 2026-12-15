@@ -558,6 +558,12 @@ footer span, footer a{overflow-wrap:anywhere}
     margin-bottom:16px;
   }
 }
+
+/* full-book row: DOI note */
+.row.feature .doi{margin-top:6px;font-size:.95rem}
+.row.feature .doi a{color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.row.feature .doi a:hover{text-decoration-thickness:2px}
+@media (max-width:480px){.row.feature .doi{font-size:.88rem}.row.feature .doi a[href*="doi.org"]{font-size:.8rem;white-space:nowrap;overflow-wrap:normal}}
 </style>
 </head>
 <body>
@@ -651,8 +657,10 @@ footer span, footer a{overflow-wrap:anywhere}
       <p>Each topic is available as a PDF and as an interactive web page. The whole book is one PDF. Three further lecture notes stand on their own.</p>
     </div>
     <div class="list">
-      <div class="row feature" aria-disabled="true">
-        <span class="t">Mathematics for Engineering Students: the full book</span><span class="d">Linear algebra, analytic geometry, calculus, differential equations and series in a single PDF.</span><span class="tag soon">Soon</span></div>
+      <div class="row feature">
+        <span class="t">Mathematics for Engineering Students: the full book</span><span class="d">Linear algebra, analytic geometry, calculus, differential equations and series in a single PDF.</span>
+        <span class="acts"><a class="tag" href="https://doi.org/10.5281/zenodo.24543853" target="_blank" rel="noopener" title="Open the full book on Zenodo">PDF</a></span>
+        <span class="d doi">The book is openly available in the <a href="https://zenodo.org/communities/eu/" target="_blank" rel="noopener">EU Open Research Repository</a> under the DOI <a href="https://doi.org/10.5281/zenodo.24543853" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24543853</a>.</span></div>
       <div class="row">
         <span class="t">Linear algebra</span><span class="d">Matrices, determinants and linear systems.</span>
         <span class="acts"><a class="tag" href="pdf/linear-algebra.pdf">PDF</a><a class="tag" href="linear-algebra.html">HTML</a><a class="tag" href="interactives/index.html">Interactive</a></span>
@@ -670,8 +678,8 @@ footer span, footer a{overflow-wrap:anywhere}
         <span class="acts"><a class="tag" href="pdf/differential-equations.pdf">PDF</a><a class="tag" href="differential-equations.html">HTML</a><a class="tag" href="interactives/differential-equations/index.html">Interactive</a></span>
       </div>
       <div class="row">
-        <span class="t">Series</span><span class="d">Numerical, power, Taylor and Fourier series.</span>
-        <span class="acts"><span class="tag soon" aria-disabled="true" title="Coming soon">PDF</span><span class="tag soon" aria-disabled="true" title="Coming soon">HTML</span></span>
+        <span class="t">Infinite series</span><span class="d">Convergence tests, power series, Taylor series and Fourier series.</span>
+        <span class="acts"><a class="tag" href="pdf/infinite-series.pdf">PDF</a><a class="tag" href="infinite-series.html">HTML</a><a class="tag" href="interactives/infinite-series/index.html">Interactive</a></span>
       </div>
       <div class="row" aria-disabled="true">
         <span class="t">Problem sets and solutions</span><span class="d">Exercises with worked solutions.</span><span class="tag soon">Soon</span></div>
